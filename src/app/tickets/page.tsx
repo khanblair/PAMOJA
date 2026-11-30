@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { CheckCircle2, LifeBuoy, Trash2 } from "lucide-react";
 import { useApp } from "@/components/shell/app-provider";
 import { TicketStub } from "@/components/fan/ticket-stub";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field } from "@/components/ui/field";
+import { PageHeader } from "@/components/ui/page-header";
+import { PaginatedList } from "@/components/ui/paginated-list";
+import { Select } from "@/components/ui/select";
 import { maskPhone } from "@/lib/privacy";
 
 export default function TicketsPage() {
@@ -16,6 +22,7 @@ export default function TicketsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [helpReason, setHelpReason] = useState("medical");
   const [notice, setNotice] = useState("");
+  const [failed, setFailed] = useState(false);
   const selected = tickets.find((entry) => entry.id === selectedId) ?? tickets[0];
   const stadiumName = selected
     ? (app.data.stadiums.find((entry) => entry.id === selected.stadiumId)?.name ??
@@ -29,12 +36,14 @@ export default function TicketsPage() {
   function checkSafe() {
     if (!selected) return;
     const result = app.service.checkIn(selected.id, app.ownerKey, "safe");
+    setFailed(!result.ok);
     setNotice(result.ok ? app.t("safe") : app.t("errorGeneric"));
   }
 
   function requestHelp() {
     if (!selected) return;
     const result = app.service.checkIn(selected.id, app.ownerKey, "help", helpReason);
+    setFailed(!result.ok);
     setNotice(result.ok ? app.t("sendHelp") : app.t("errorGeneric"));
     setHelpOpen(false);
   }
@@ -42,56 +51,62 @@ export default function TicketsPage() {
   function removeTicket() {
     if (!selected) return;
     const result = app.service.deleteRegistration(selected.id, app.ownerKey);
+    setFailed(!result.ok);
     setNotice(result.ok ? app.t("deleteRegistration") : app.t("errorGeneric"));
-    setSelectedId(null);
+    if (result.ok) setSelectedId(null);
     setDeleteOpen(false);
   }
 
   return (
     <div className="container fan page">
-      <div className="page-head">
-        <div>
-          <h1>{app.t("myTicketsTitle")}</h1>
-          <p>{app.t("myTicketsText")}</p>
-        </div>
-        <Link className="button primary" href="/register/">
-          {app.t("registerButton")}
-        </Link>
-      </div>
+      <PageHeader
+        title={app.t("myTicketsTitle")}
+        description={app.t("myTicketsText")}
+        actions={
+          <ButtonLink variant="primary" href="/register/">
+            {app.t("registerButton")}
+          </ButtonLink>
+        }
+      />
       {notice && (
-        <div className="alert success" role="status">
+        <div className={`alert ${failed ? "error" : "success"}`} role="status">
           {notice}
         </div>
       )}
       {!tickets.length ? (
-        <div className="panel empty">
-          <p>{app.t("noTickets")}</p>
-          <Link className="button primary" href="/register/">
-            {app.t("registerButton")}
-          </Link>
-        </div>
+        <EmptyState
+          icon={LifeBuoy}
+          title={app.t("noTickets")}
+          action={
+            <ButtonLink variant="primary" href="/register/">
+              {app.t("registerButton")}
+            </ButtonLink>
+          }
+        />
       ) : (
         <div className="two-col ticket-layout">
           <div className="panel">
             <h2 className="panel-title">{app.t("tickets")}</h2>
-            <ul className="ticket-list">
-              {tickets.map((entry) => (
-                <li key={entry.id}>
-                  <button
-                    className={`ticket-row ${selected?.id === entry.id ? "selected" : ""}`}
-                    type="button"
-                    onClick={() => setSelectedId(entry.id)}
-                    aria-current={selected?.id === entry.id ? "true" : undefined}
-                  >
-                    <span className="mono">{entry.ticketCode}</span>
-                    <small>
-                      {app.data.stadiums.find((item) => item.id === entry.stadiumId)?.name ??
-                        entry.otherMatch?.venue}
-                    </small>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <PaginatedList
+              items={tickets}
+              itemKey={(entry) => entry.id}
+              label={app.t("tickets")}
+              emptyState={<EmptyState icon={LifeBuoy} title={app.t("noTickets")} />}
+              renderItem={(entry) => (
+                <button
+                  className={`ticket-row ${selected?.id === entry.id ? "selected" : ""}`}
+                  type="button"
+                  onClick={() => setSelectedId(entry.id)}
+                  aria-current={selected?.id === entry.id ? "true" : undefined}
+                >
+                  <span className="mono">{entry.ticketCode}</span>
+                  <small>
+                    {app.data.stadiums.find((item) => item.id === entry.stadiumId)?.name ??
+                      entry.otherMatch?.venue}
+                  </small>
+                </button>
+              )}
+            />
           </div>
           <div className="form-stack">
             <div className="ticket ticket-detail">
@@ -113,23 +128,16 @@ export default function TicketsPage() {
               />
             </div>
             <div className="safety-actions">
-              <button className="button primary" type="button" onClick={checkSafe}>
-                <CheckCircle2 size={20} aria-hidden="true" />
+              <Button variant="primary" icon={CheckCircle2} onClick={checkSafe}>
                 {app.t("safe")}
-              </button>
-              <button className="button danger" type="button" onClick={() => setHelpOpen(true)}>
-                <LifeBuoy size={20} aria-hidden="true" />
+              </Button>
+              <Button variant="danger" icon={LifeBuoy} onClick={() => setHelpOpen(true)}>
                 {app.t("needHelp")}
-              </button>
+              </Button>
             </div>
-            <button
-              className="button quiet danger-text"
-              type="button"
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2 size={18} aria-hidden="true" />
+            <Button variant="quiet" icon={Trash2} onClick={() => setDeleteOpen(true)}>
               {app.t("deleteRegistration")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -142,19 +150,21 @@ export default function TicketsPage() {
         onConfirm={requestHelp}
         danger
       >
-        <div className="field">
-          <label htmlFor="help-reason">{app.t("helpReason")}</label>
-          <select
-            id="help-reason"
-            value={helpReason}
-            onChange={(event) => setHelpReason(event.target.value)}
-          >
-            <option value="medical">{app.t("medical")}</option>
-            <option value="lost child">{app.t("lostChild")}</option>
-            <option value="unsafe crowd">{app.t("unsafeCrowd")}</option>
-            <option value="other">{app.t("other")}</option>
-          </select>
-        </div>
+        <Field label={app.t("helpReason")}>
+          {({ id }) => (
+            <Select
+              id={id}
+              value={helpReason}
+              onChange={setHelpReason}
+              options={[
+                { value: "medical", label: app.t("medical") },
+                { value: "lost child", label: app.t("lostChild") },
+                { value: "unsafe crowd", label: app.t("unsafeCrowd") },
+                { value: "other", label: app.t("other") },
+              ]}
+            />
+          )}
+        </Field>
       </ConfirmDialog>
       <ConfirmDialog
         open={deleteOpen}

@@ -1,20 +1,26 @@
 "use client";
 
-import Link from "next/link";
 import { useApp } from "@/components/shell/app-provider";
+import { ButtonLink } from "@/components/ui/button-link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { ShieldAlert } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { session, t } = useApp();
   if (session?.role !== "admin")
     return (
       <div className="container page">
-        <div className="panel empty">
-          <h1>{t("signInAdmin")}</h1>
-          <p>{t("forbidden")}</p>
-          <Link className="button primary" href="/">
-            {t("home")}
-          </Link>
-        </div>
+        <PageHeader title={t("signInAdmin")} />
+        <EmptyState
+          icon={ShieldAlert}
+          title={t("forbidden")}
+          action={
+            <ButtonLink variant="primary" href="/">
+              {t("home")}
+            </ButtonLink>
+          }
+        />
       </div>
     );
   return children;

@@ -3,30 +3,30 @@
 import { useState } from "react";
 import { useApp } from "@/components/shell/app-provider";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function SettingsPage() {
   const app = useApp();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [failed, setFailed] = useState(false);
   const count = app.service.listMine(app.ownerKey).length;
 
   function deleteAll() {
     const records = app.service.listMine(app.ownerKey);
-    records.forEach((entry) => app.service.deleteRegistration(entry.id, app.ownerKey));
-    setNotice(app.t("deleteAll"));
+    const results = records.map((entry) => app.service.deleteRegistration(entry.id, app.ownerKey));
+    const allSucceeded = results.every((result) => result.ok);
+    setFailed(!allSucceeded);
+    setNotice(allSucceeded ? app.t("deleteAll") : app.t("errorGeneric"));
     setDeleteOpen(false);
   }
 
   return (
     <div className="container fan page">
-      <div className="page-head">
-        <div>
-          <h1>{app.t("settings")}</h1>
-          <p>{app.t("privacyNote")}</p>
-        </div>
-      </div>
+      <PageHeader title={app.t("settings")} />
       {notice && (
-        <div className="alert success" role="status">
+        <div className={`alert ${failed ? "error" : "success"}`} role="status">
           {notice}
         </div>
       )}
@@ -34,33 +34,26 @@ export default function SettingsPage() {
         <section className="panel">
           <h2 className="panel-title">{app.t("language")}</h2>
           <div className="chip-row">
-            <button
-              className={`button ${app.locale === "en" ? "primary" : "secondary"}`}
-              type="button"
+            <Button
+              variant={app.locale === "en" ? "primary" : "secondary"}
               onClick={() => app.setLocale("en")}
             >
               {app.t("english")}
-            </button>
-            <button
-              className={`button ${app.locale === "sw" ? "primary" : "secondary"}`}
-              type="button"
+            </Button>
+            <Button
+              variant={app.locale === "sw" ? "primary" : "secondary"}
               onClick={() => app.setLocale("sw")}
             >
               {app.t("swahili")}
-            </button>
+            </Button>
           </div>
         </section>
         <section className="panel">
           <h2 className="panel-title">{app.t("deleteAll")}</h2>
           <p className="muted">{app.t("deleteConfirmText")}</p>
-          <button
-            className="button danger"
-            type="button"
-            disabled={!count}
-            onClick={() => setDeleteOpen(true)}
-          >
+          <Button variant="danger" disabled={!count} onClick={() => setDeleteOpen(true)}>
             {app.t("deleteAll")} ({count})
-          </button>
+          </Button>
         </section>
       </div>
       <ConfirmDialog
