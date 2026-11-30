@@ -7,7 +7,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ShieldAlert } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { session, t } = useApp();
+  const { session, ready, t } = useApp();
+  if (!ready) return null;
   if (session?.role !== "admin")
     return (
       <div className="container page">
