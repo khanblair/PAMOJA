@@ -8,7 +8,6 @@ export function TicketStub({ ticketCode, phone, stadium, date }: TicketStubProps
   const { t } = useApp();
   return (
     <aside className="ticket-stub" aria-label={t("preview")}>
-      <span className="ticket-demo">{t("demo")}</span>
       <strong>{t("admitOne")}</strong>
       <dl>
         <div>
