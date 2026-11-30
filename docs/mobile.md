@@ -33,7 +33,7 @@ Trade-offs:
 
 ## 3. Connecting and pairing
 
-Not applicable in v1. There is no device pairing. A fan is tied to a random device id kept in the browser. The demo login for fan, organizer and admin needs no pairing.
+Not applicable in v1. There is no device pairing. A fan is tied to a random device id kept in the browser. The one-tap role entry for fan, organizer and admin needs no pairing.
 
 In v2, a fan signs in with a phone code, which links tickets to the person across devices (see security.md section 2).
 
@@ -64,7 +64,7 @@ Not used in v1: camera or QR scanning, geolocation, push notifications, contacts
 
 ## 6. Notifications
 
-None in v1. Incoming broadcasts show in the in-app message list in split-screen demo mode. In a real build, delivery is by SMS or WhatsApp. Web push could be a later extra for installed users.
+None in v1. Incoming broadcasts show in the in-app message list. In a real build, delivery is by SMS or WhatsApp. Web push could be a later extra for installed users.
 
 ## 7. Mobile screens and gestures
 

@@ -1,6 +1,6 @@
 # PAMOJA Fan Register: project docs
 
-PAMOJA Fan Register is a demo-only PWA where fans at AFCON 2027 matches in Kenya, Tanzania and Uganda register a ticket and a phone number, so match organizers can reach them quickly if something happens at a stadium.
+PAMOJA Fan Register is a PWA where fans at AFCON 2027 matches in Kenya, Tanzania and Uganda register a ticket and a phone number, so match organizers can reach them quickly if something happens at a stadium.
 
 It is an independent prototype. It is not an official CAF or AFCON 2027 tool. In v1 nothing is sent anywhere: all data is fake and stays in the browser.
 
@@ -14,7 +14,7 @@ Status: Implemented demo 0.3. Last updated: 2026-11-30.
 | [project-overview.md](project-overview.md) | What is this product, in two minutes? |
 | [product-scope.md](product-scope.md) | What exactly are we building, why, and what are we not building? |
 | [architecture.md](architecture.md) | How is the system built and how does data move? |
-| [security.md](security.md) | How are users and their data kept safe, and what does the demo not protect? |
+| [security.md](security.md) | How are users and their data kept safe, and what does v1 not protect? |
 | [project-structure.md](project-structure.md) | Which folders and files exist, and what is each for? |
 | [build-plan.md](build-plan.md) | What do we build, in what order, and when is each piece done? |
 | [code-standards.md](code-standards.md) | How is code written and reviewed here? |
@@ -25,7 +25,6 @@ Status: Implemented demo 0.3. Last updated: 2026-11-30.
 | [ui-registry.md](ui-registry.md) | Which UI components exist, and what are their props and states? |
 | [mobile.md](mobile.md) | How does the phone experience work (PWA, offline, install)? |
 | [progress-tracker.md](progress-tracker.md) | Where are we right now? |
-| [demo-script.md](demo-script.md) | How do I run a fake-data pitch? |
 
 ## Reading order
 
