@@ -25,6 +25,7 @@ type AppContextValue = {
   ownerKey: string;
   login: (userId: string) => boolean;
   logout: () => void;
+  endSession: () => void;
   locale: Locale;
   setLocale: (locale: Locale) => void;
   theme: Theme;
@@ -45,14 +46,6 @@ function deviceOwnerKey(): string {
   }
 }
 
-function demoSession(data: AppData): Session | null {
-  if (window.parent === window) return null;
-  const role = window.name === "pamoja-fan" ? "fan" : window.name === "pamoja-org" ? "org" : null;
-  const id = role === "fan" ? "fan" : role === "org" ? "org-ug" : role === "admin" ? "admin" : null;
-  const user = data.users.find((entry) => entry.id === id && entry.active);
-  return user ? { userId: user.id, role: user.role, orgId: user.orgId } : null;
-}
-
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [store] = useState(() => new LocalStore(SEED));
   const data = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
@@ -65,7 +58,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [invalidData, setInvalidData] = useState(false);
 
   useEffect(() => {
-    const current = demoSession(data) ?? readSession(data);
+    const current = readSession(data);
     setSession(current);
     try {
       let deviceId = localStorage.getItem("pamoja:deviceId");
@@ -80,7 +73,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedTheme === "light" || savedTheme === "dark") changeTheme(savedTheme);
       setInvalidData(store.hasInvalidStoredData());
     } catch {
-      /* the in-memory demo remains available */
+      /* the in-memory copy remains available */
     }
     setThemeReady(true);
     document.documentElement.removeAttribute("data-pamoja-locale");
@@ -96,15 +89,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     store.start();
     return () => store.close();
   }, [store]);
-  useEffect(() => {
-    const syncSession = (event: StorageEvent) => {
-      if (event.key === "pamoja:session")
-        setSession(demoSession(store.getSnapshot()) ?? readSession(store.getSnapshot()));
-    };
-    window.addEventListener("storage", syncSession);
-    return () => window.removeEventListener("storage", syncSession);
-  }, [store]);
-
   const login = useCallback(
     (userId: string): boolean => {
       const result = signIn(store.getSnapshot(), userId);
@@ -123,6 +107,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSession(null);
     setOwnerKey(deviceOwnerKey());
   }, [service, session]);
+
+  const endSession = useCallback(() => {
+    signOut();
+    setSession(null);
+    setOwnerKey(deviceOwnerKey());
+  }, []);
 
   const setLocale = useCallback((next: Locale) => {
     changeLocale(next);
@@ -151,6 +141,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ownerKey,
         login,
         logout,
+        endSession,
         locale,
         setLocale,
         theme,
