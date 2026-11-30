@@ -1,12 +1,17 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Copy, Eye, EyeOff, Search } from "lucide-react";
+import { Copy, Eye, EyeOff, Search, Users } from "lucide-react";
 import { useApp } from "@/components/shell/app-provider";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select } from "@/components/ui/select";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { countryName } from "@/data/countries";
 
-const PAGE_SIZE = 25;
 const REVEAL_MS = 30_000;
 
 function downloadCsv(csv: string): void {
@@ -27,7 +32,6 @@ export default function FansPage() {
   const [query, setQuery] = useState("");
   const [stadiumId, setStadiumId] = useState("");
   const [country, setCountry] = useState("");
-  const [page, setPage] = useState(1);
   const [searchError, setSearchError] = useState("");
   const [notice, setNotice] = useState("");
   const [revealId, setRevealId] = useState<string | null>(null);
@@ -45,13 +49,9 @@ export default function FansPage() {
     query: query || undefined,
   };
   const rows = actor?.role === "org" ? app.service.listVisible(actor, filters) : [];
+  const visible = actor?.role === "org" ? app.service.listVisible(actor) : [];
   const scope = app.data.orgScopes.find((entry) => entry.orgId === actor?.orgId);
   const stadiums = app.data.stadiums.filter((entry) => scope?.stadiumIds.includes(entry.id));
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const shown = rows.slice(
-    (Math.min(page, pages) - 1) * PAGE_SIZE,
-    Math.min(page, pages) * PAGE_SIZE,
-  );
 
   useEffect(() => {
     if (!revealed) return;
@@ -68,11 +68,11 @@ export default function FansPage() {
     });
     if (!result.ok) {
       setSearchError(app.t("searchHint"));
+      setNotice(app.t("errorGeneric"));
       return;
     }
     setQuery(searchText.trim());
     setSearchError("");
-    setPage(1);
   }
 
   function reveal() {
@@ -103,17 +103,16 @@ export default function FansPage() {
 
   return (
     <div className="container page">
-      <div className="page-head">
-        <div>
-          <h1>{app.t("fans")}</h1>
-          <p>{app.t("searchHint")}</p>
-        </div>
-        <button className="button secondary" type="button" onClick={() => setExportOpen(true)}>
-          {app.t("export")}
-        </button>
-      </div>
+      <PageHeader
+        title={app.t("fans")}
+        description={app.t("searchHint")}
+        actions={<Button onClick={() => setExportOpen(true)}>{app.t("export")}</Button>}
+      />
       {notice && (
-        <div className="alert info" role="status">
+        <div
+          className={`alert ${notice === app.t("errorGeneric") ? "error" : "info"}`}
+          role={notice === app.t("errorGeneric") ? "alert" : "status"}
+        >
           {notice}
         </div>
       )}
@@ -139,182 +138,157 @@ export default function FansPage() {
         </div>
         <div className="field">
           <label htmlFor="fan-stadium">{app.t("stadium")}</label>
-          <select
+          <Select
             id="fan-stadium"
             value={stadiumId}
-            onChange={(event) => {
-              setStadiumId(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">{app.t("allStadiums")}</option>
-            {stadiums.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.name}
-              </option>
-            ))}
-            <option value="unassigned">{app.t("unassigned")}</option>
-          </select>
+            onChange={setStadiumId}
+            options={[
+              { value: "", label: app.t("allStadiums") },
+              ...stadiums.map((entry) => ({ value: entry.id, label: entry.name })),
+              { value: "unassigned", label: app.t("unassigned") },
+            ]}
+          />
         </div>
         <div className="field">
           <label htmlFor="fan-country">{app.t("country")}</label>
-          <select
+          <Select
             id="fan-country"
             value={country}
-            onChange={(event) => {
-              setCountry(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">{app.t("allCountries")}</option>
-            {[...new Set(app.data.registrations.map((entry) => entry.country))].map((entry) => (
-              <option key={entry} value={entry}>
-                {countryName(entry)}
-              </option>
-            ))}
-          </select>
+            onChange={setCountry}
+            options={[
+              { value: "", label: app.t("allCountries") },
+              ...[...new Set(visible.map((entry) => entry.country))].map((entry) => ({
+                value: entry,
+                label: countryName(entry),
+              })),
+            ]}
+          />
         </div>
-        <button className="button primary" type="submit">
+        <Button variant="primary" type="submit">
           {app.t("searchLabel")}
-        </button>
+        </Button>
         {(query || stadiumId || country) && (
-          <button
-            className="button quiet"
-            type="button"
+          <Button
+            variant="quiet"
             onClick={() => {
               setSearchText("");
               setQuery("");
               setStadiumId("");
               setCountry("");
-              setPage(1);
             }}
           >
             {app.t("clearFilters")}
-          </button>
+          </Button>
         )}
       </form>
       <p className="muted result-count">
         {rows.length} {app.t("fans")}
       </p>
-      {rows.length ? (
-        <>
-          <div className="table-wrap">
-            <table className="table responsive-table">
-              <thead>
-                <tr>
-                  <th>{app.t("ticketCode")}</th>
-                  <th>{app.t("match")}</th>
-                  <th>{app.t("country")}</th>
-                  <th>{app.t("phone")}</th>
-                  <th>{app.t("status")}</th>
-                  <th>{app.t("reveal")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((row) => {
-                  const match = app.data.matches.find((entry) => entry.id === row.matchId);
-                  const open = revealed?.id === row.id;
-                  return (
-                    <tr key={row.id}>
-                      <td data-label={app.t("ticketCode")} className="mono">
-                        {row.ticketCode}
-                      </td>
-                      <td data-label={app.t("match")}>
-                        {match?.label ?? row.otherMatch?.venue ?? app.t("otherMatch")}
-                      </td>
-                      <td data-label={app.t("country")}>{countryName(row.country)}</td>
-                      <td
-                        data-label={app.t("phone")}
-                        className="mono"
-                        aria-label={open ? undefined : `${app.t("masked")}, ${row.phone.slice(-3)}`}
+      <DataTable
+        rows={rows}
+        rowKey={(row) => row.id}
+        caption={app.t("fans")}
+        resetKey={`${query}|${stadiumId}|${country}`}
+        initialPageSize={10}
+        columns={[
+          {
+            id: "ticket",
+            header: app.t("ticketCode"),
+            className: "mono",
+            cell: (row) => row.ticketCode,
+          },
+          {
+            id: "match",
+            header: app.t("match"),
+            cell: (row) =>
+              app.data.matches.find((entry) => entry.id === row.matchId)?.label ??
+              row.otherMatch?.venue ??
+              app.t("otherMatch"),
+          },
+          {
+            id: "country",
+            header: app.t("country"),
+            cell: (row) => countryName(row.country),
+          },
+          {
+            id: "phone",
+            header: app.t("phone"),
+            className: "mono",
+            cell: (row) => {
+              const shownPhone = revealed?.id === row.id ? revealed.phone : null;
+              if (shownPhone) return shownPhone;
+              return (
+                <>
+                  <span className="sr-only">{`${app.t("masked")}, ${row.phone.slice(-3)}`}</span>
+                  <span aria-hidden="true">{row.phone}</span>
+                </>
+              );
+            },
+          },
+          {
+            id: "status",
+            header: app.t("status"),
+            cell: () => <StatusBadge tone="success">{app.t("registered")}</StatusBadge>,
+          },
+          {
+            id: "reveal",
+            header: app.t("reveal"),
+            cell: (row) => {
+              const shownPhone = revealed?.id === row.id ? revealed.phone : null;
+              return (
+                <div className="chip-row">
+                  {shownPhone ? (
+                    <>
+                      <Button
+                        size="sm"
+                        icon={Copy}
+                        onClick={() =>
+                          navigator.clipboard
+                            .writeText(shownPhone)
+                            .then(() => setNotice(app.t("copy")))
+                            .catch(() => setNotice(app.t("errorGeneric")))
+                        }
                       >
-                        {open ? revealed.phone : row.phone}
-                      </td>
-                      <td data-label={app.t("status")}>
-                        <span className="status safe">{app.t("registered")}</span>
-                      </td>
-                      <td data-label={app.t("reveal")}>
-                        <div className="chip-row">
-                          {open ? (
-                            <>
-                              <button
-                                className="button small secondary"
-                                type="button"
-                                onClick={() =>
-                                  navigator.clipboard
-                                    .writeText(revealed.phone)
-                                    .then(() => setNotice(app.t("copy")))
-                                    .catch(() => setNotice(app.t("errorGeneric")))
-                                }
-                              >
-                                <Copy size={16} aria-hidden="true" />
-                                {app.t("copy")}
-                              </button>
-                              <button
-                                className="button small quiet"
-                                type="button"
-                                onClick={() => setRevealed(null)}
-                              >
-                                <EyeOff size={16} aria-hidden="true" />
-                                {app.t("hide")}
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              className="button small secondary"
-                              type="button"
-                              onClick={() => setRevealId(row.id)}
-                            >
-                              <Eye size={16} aria-hidden="true" />
-                              {app.t("reveal")}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <div className="pagination">
-            <button
-              className="button small secondary"
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </button>
-            <span className="mono">
-              {page} / {pages}
-            </span>
-            <button
-              className="button small secondary"
-              type="button"
-              disabled={page >= pages}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </button>
-          </div>
-        </>
-      ) : (
-        <div className="panel empty">
-          <p>{app.t("noResults")}</p>
-          <button
-            className="button secondary"
-            onClick={() => {
-              setSearchText("");
-              setQuery("");
-              setStadiumId("");
-              setCountry("");
-            }}
-          >
-            {app.t("clearFilters")}
-          </button>
-        </div>
-      )}
+                        {app.t("copy")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="quiet"
+                        icon={EyeOff}
+                        onClick={() => setRevealed(null)}
+                      >
+                        {app.t("hide")}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button size="sm" icon={Eye} onClick={() => setRevealId(row.id)}>
+                      {app.t("reveal")}
+                    </Button>
+                  )}
+                </div>
+              );
+            },
+          },
+        ]}
+        emptyState={
+          <EmptyState
+            icon={Users}
+            title={app.t("noResults")}
+            action={
+              <Button
+                onClick={() => {
+                  setSearchText("");
+                  setQuery("");
+                  setStadiumId("");
+                  setCountry("");
+                }}
+              >
+                {app.t("clearFilters")}
+              </Button>
+            }
+          />
+        }
+      />
       <ConfirmDialog
         open={Boolean(revealId)}
         title={app.t("reveal")}
@@ -332,7 +306,7 @@ export default function FansPage() {
             value={revealReason}
             onChange={(event) => setRevealReason(event.target.value)}
           />
-          <span className="field-hint">Optional</span>
+          <span className="field-hint">{app.t("optional")}</span>
         </div>
       </ConfirmDialog>
       <ConfirmDialog
