@@ -159,7 +159,7 @@ export function createAdminService(ctx: ServiceContext) {
         meta: { ...ctx.seed.meta, lastResetAt: now },
         audit: [
           ...ctx.store.getSnapshot().audit,
-          auditEntry(ctx, actor, "demo.reset", "demo", "all"),
+          auditEntry(ctx, actor, "data.reset", "data", "all"),
         ],
       });
       return ok(undefined);
