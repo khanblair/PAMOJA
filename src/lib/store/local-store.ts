@@ -84,6 +84,10 @@ export class LocalStore implements DataStore {
         this.notify();
         return;
       }
+      if (parsed.data.meta.seedVersion !== this.seed.meta.seedVersion) {
+        this.replaceWithSeed();
+        return;
+      }
       this.snapshot = parsed.data;
       this.invalidStoredData = false;
       this.notify();
@@ -91,6 +95,18 @@ export class LocalStore implements DataStore {
       this.invalidStoredData = true;
       this.notify();
     }
+  }
+
+  /** Saved data from another seed version no longer matches the app, so it starts again from the seed. */
+  private replaceWithSeed(): void {
+    this.snapshot = this.seed;
+    this.invalidStoredData = false;
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(this.seed));
+    } catch {
+      /* the in-memory copy remains available */
+    }
+    this.notify();
   }
 
   private notify(): void {

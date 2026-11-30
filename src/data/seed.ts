@@ -183,7 +183,7 @@ export function createSeed(): AppData {
       },
     ],
     meta: {
-      seedVersion: 1,
+      seedVersion: 2,
       tournamentEndDate: "2027-07-17",
       lastResetAt: "2026-11-30T10:00:00.000Z",
     },
