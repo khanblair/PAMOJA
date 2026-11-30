@@ -42,7 +42,7 @@ There is no hover token. Hover on a filled button uses `filter: brightness(1.08)
 | State | Used for | Look |
 | --- | --- | --- |
 | Caution | Reveal phone, export with full numbers, send broadcast | `--warning` text and icon on `--warning-soft`, plus a text label |
-| Danger | Delete my data, purge, reset demo, "I need help" | `--danger` solid button or `--danger` text on `--danger-soft` |
+| Danger | Delete my data, purge, reset data, "I need help" | `--danger` solid button or `--danger` text on `--danger-soft` |
 | Safe | "I'm safe", delivered, closed | `--brand` on `--brand-soft` |
 | Info | Sample data notice, offline notice, status hints | `--info` on `--info-soft` |
 | Neutral | Queued, scheduled | `--ink-muted` on `--surface-muted` |
@@ -131,7 +131,7 @@ Motion has a job: show a state change (dialog in, delivery status advance, toast
 | `--sidebar` | 240 px |
 | `--rail` | 72 px (icon rail on small tablets) |
 | `--row-h` | 48 px (table rows) |
-| `--header-h` | 56 px |
+| `--header-h` | 60 px |
 | `--bottom-nav-h` | 56 px |
 
 ## 10. Breakpoints and device classes

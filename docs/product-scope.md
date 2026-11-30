@@ -47,14 +47,14 @@ Pitch audience: organizing committees, football federations, security firms, tic
 1. Safety use only. No marketing.
 2. Under a minute for the fan.
 3. Hidden by default. Showing a number is deliberate and logged.
-4. Honest about being a demo and unofficial.
+4. Honest about being independent and unofficial.
 5. Works on weak networks and mid-range Android phones.
 6. Plain words in English and Swahili.
 7. Every sensitive action leaves a trace.
 
 ## 5. Core concepts
 
-See the glossary (section 14). The main ones: Registration, Match, Stadium, Organizer scope, Reveal, Broadcast, Incident, Demo mode, Retention clock.
+See the glossary (section 14). The main ones: Registration, Match, Stadium, Organizer scope, Reveal, Broadcast, Incident, Sample data, Retention clock.
 
 ## 6. Features
 
@@ -69,12 +69,12 @@ Each feature has an ID. Build tasks in [build-plan.md](build-plan.md) point to t
 
 **F-02 Phone code step**
 - What: the fan confirms the phone with a 6-digit code.
-- How it works: in v1 any 6 digits are accepted and the screen shows a hint ("Demo code: 123456"). In a real build an SMS code is sent.
+- How it works: in v1 any 6 digits are accepted and the screen does not say a code was sent. In a real build an SMS code is sent.
 - Why: it shows the intended flow and closes the "register someone else's number" hole once real.
 
 **F-03 My tickets and ticket card**
 - What: a list of the fan's registrations and a ticket-style card for each.
-- How it works: fans do not need an account in v1. Registrations belong to this device. The "Fan" demo login loads a persona with seeded tickets. The card shows stadium, date, ticket code and the phone number masked. It uses the ticket stub design from the prototype, with a DEMO mark and no QR code.
+- How it works: fans do not need an account in v1. Registrations belong to this device. The "Fan" role loads a persona with seeded tickets. The card shows stadium, date, ticket code and the phone number masked. It uses the ticket stub design from the prototype, with a DEMO mark and no QR code.
 - Why: gives the fan proof it worked and a place to manage it.
 
 **F-04 Delete my data**
@@ -128,7 +128,7 @@ Each feature has an ID. Build tasks in [build-plan.md](build-plan.md) point to t
 
 **F-14 Manage orgs, stadiums, matches, users**
 - What: tables with simple edit forms.
-- How it works: admin can edit names, assign stadiums to an org, add or disable demo users, edit match status (scheduled, live, finished, changed).
+- How it works: admin can edit names, assign stadiums to an org, add or disable users, edit match status (scheduled, live, finished, changed).
 - Why: shows the setup story clients ask about.
 
 **F-15 Audit log**
@@ -143,14 +143,14 @@ Each feature has an ID. Build tasks in [build-plan.md](build-plan.md) point to t
 
 ### Shared
 
-**F-07 Demo login and role switcher**
-- What: one screen with three accounts: Fan, Organizer, Admin.
-- How it works: one tap signs in. A role switcher in the header changes role without a password. It is not real security (see [security.md](security.md)).
-- Why: a fast demo with no typing.
+**F-07 Role entry from the landing page**
+- What: the landing page has one card per role: Fan, Organizer, Admin. There is one organizer account that sees all stadiums.
+- How it works: one tap signs in and opens that role in a new tab. The session is kept per tab, so all three roles can run side by side. Sign out, or the Home button in the header, goes back to the landing page. There is no role dropdown. It is not real security (see [security.md](security.md)).
+- Why: no typing, and each role can be shown next to the others.
 
-**F-17 Split-screen demo mode**
-- What: a fan phone on the left and the organizer dashboard on the right.
-- How it works: the page at `/demo` shows two framed views of the same app. They stay in sync through the browser event bus. When the organizer sends a broadcast, the fan phone shows it at once. A step list guides the presenter.
+**F-17 Roles side by side in tabs**
+- What: open the fan, organizer and admin roles in separate browser tabs and watch them change together.
+- How it works: the tabs share the data store and stay in sync through the browser event bus. When the organizer sends a broadcast, the fan tab shows it at once. There is no separate demo page.
 - Why: this is the moment clients remember.
 
 **F-18 Installable, offline PWA**
@@ -158,7 +158,7 @@ Each feature has an ID. Build tasks in [build-plan.md](build-plan.md) point to t
 - How it works: the app shell and the register form are cached. Offline changes are saved locally and a banner says so.
 - Why: stadium networks are weak.
 
-**F-19 Reset demo data**
+**F-19 Reset data**
 - What: a button that restores the seed data.
 - How it works: clears local data, reloads the seed file, writes an audit entry.
 - Why: a clean start before every pitch.
@@ -262,7 +262,7 @@ To collect in a real pilot: registration rate per ticket sold, time to reach a t
 | Reveal | Showing a masked phone number on purpose. Logged |
 | Broadcast | A message sent to a group of registered fans |
 | Incident | A recorded event: a fan help request or organizer note |
-| Demo mode | v1 behavior: fake data, no server, no real messages |
+| Sample data | v1 behavior: seeded data kept in the browser, no server, no real messages |
 | Retention clock | The 30 day countdown after the tournament ends |
 | Masking | Showing part of a value, for example `+256 7** *** 001` |
 | PWA | A website that installs like an app and works offline |

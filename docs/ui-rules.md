@@ -10,10 +10,11 @@ Status: Draft 0.2. Last updated: 2026-11-30. Values: [ui-tokens.md](ui-tokens.md
 4. Every state is designed: loading, empty, error, success, offline.
 5. Use tokens only. No new colors, sizes or shadows in a component.
 6. Text comes from the dictionaries. No hard-coded strings in components.
-7. The demo banner and the "independent prototype" notice are always reachable.
+7. The independence note in the footer is always reachable. There is no demo banner.
 8. Design at 360 px first, then enlarge.
 9. Every screen works at the six device test sizes in both orientations (ui-tokens.md section 10).
-10. The header has the System, Light, Dark switch on every screen.
+10. The header has the theme icon menu (Light, Dark, System) and a Home button on every app screen.
+11. Use the shared components: `Select` for every dropdown (never a native `select`), `DatePicker` and `DateTimePicker` for dates, `DataTable` or `PaginatedList` for every list and table (10 rows by default, then 25, 50, 100).
 
 ## 2. Layout
 
@@ -38,8 +39,8 @@ Status: Draft 0.2. Last updated: 2026-11-30. Values: [ui-tokens.md](ui-tokens.md
 
 ### Fan: phone code
 
-- Six boxes or one 6-digit field with numeric keyboard. A visible hint: "Demo code: 123456".
-- A "Change number" link. A disabled "Resend" with a countdown (simulated).
+- One 6-digit field with a numeric keyboard. The screen does not say that a code was sent.
+- A "Change number" button.
 
 ### Fan: ticket detail
 
@@ -70,15 +71,15 @@ Status: Draft 0.2. Last updated: 2026-11-30. Values: [ui-tokens.md](ui-tokens.md
 
 - Plain tables with an edit dialog. Retention page: a large countdown with the purge date, then the "Simulate purge" danger button.
 
-### Demo mode
+### Roles in tabs
 
-- Two framed panels side by side on `lg` and up, tabs below that. Step list in a thin panel above. Each step has one sentence for the presenter.
+- Each role card on the landing page opens that role in a new tab. The session is kept per tab, so fan, organizer and admin can run side by side. The tabs update together.
 
 ## 4. Key element anatomy
 
 **Ticket (stub design)**
 - Header "ADMIT ONE" in the display font, with "ONE" in `--accent` (in dark, `--on-brand`). Rows for ticket code, contact (masked phone), stadium and date, in `--font-mono`. A dashed tear line with two side notches. A decorative barcode pattern: not scannable, not a QR code.
-- Always shows a small "DEMO" mark. One component serves the live preview, the saved ticket and My tickets.
+- One component serves the live preview, the saved ticket and My tickets.
 
 **Phone cell**
 - Masked text plus a "Reveal" button. After reveal: full number, a small countdown ring, a "Copy" button and a "Hide now" button. Masked text has an accessible label such as "phone number hidden, ends in 678".
@@ -102,7 +103,7 @@ Status: Draft 0.2. Last updated: 2026-11-30. Values: [ui-tokens.md](ui-tokens.md
 | Send broadcast | Dialog showing recipient count and the final text | Audit entry |
 | Delete registration | Dialog, Cancel focused first | Audit entry |
 | Simulate purge | Dialog, type the word `PURGE` to enable | Audit entry |
-| Reset demo | Dialog, Cancel focused first | Audit entry |
+| Reset data | Dialog, Cancel focused first | Audit entry |
 | Sign out or switch role | None | Audit entry |
 
 ## 6. Feedback states
@@ -139,13 +140,13 @@ Target: WCAG 2.2 AA.
 - Respect `prefers-reduced-motion` and `prefers-color-scheme`.
 - Text resizes to 200 percent without loss. No text in images.
 - Set the `lang` attribute to the chosen language.
-- The theme switch is a radio group. Its icons have text labels.
+- The theme menu is an icon button that opens three radio items. The button and the items have text labels. Custom dropdowns follow the listbox pattern and date pickers the dialog grid pattern, both with full keyboard support.
 
 ## 9. Performance
 
 - No images except icons. Use SVG.
 - Do not block first paint on fonts (`display: swap`).
-- Lists over 25 rows paginate.
+- Every list and table paginates: 10 rows by default, then 25, 50 and 100.
 - Heavy dialogs and the export builder load on demand.
 - Animations use `transform` and `opacity` only.
 
@@ -155,11 +156,11 @@ Test sizes and the landscape phone rule are in ui-tokens.md section 10.
 
 | Width | Fan | Org and admin |
 | --- | --- | --- |
-| Phone: under 768 px, or landscape and height under 500 px | Bottom tabs: Register, Tickets, Messages, Settings. Ticket stub above the form. Full-width buttons | Bottom tabs, at most 5, extra pages under "More". Tables as cards |
-| 768 to 1023 px | Top tabs under the header. Stub beside the form | 72 px icon rail. Tables with horizontal scroll |
-| 1024 px and up | Top tabs. Stub beside the form, content max 1040 px | 240 px sidebar. Full tables, content max 1120 px |
+| Phone: under 768 px, or landscape and height under 500 px | Bottom tabs, at most 5 (admin has "More" for the rest). Tables as cards. Full-width buttons | Same as fan |
+| 768 to 1023 px | 72 px icon rail. Links keep an accessible name and a tooltip | Same as fan. Tables with horizontal scroll |
+| 1024 px and up | 240 px sidebar with the role name. Content max 1040 px on form pages | 240 px sidebar. Content max 1120 px |
 
-The header (56 px) with the theme switch is on every screen. The bottom tab bar is 56 px high.
+The app header is 60 px and sticky. It holds the logo (home link), a Home button, the theme icon menu and Sign out. Install shows there when the browser offers it. The bottom tab bar is 56 px high. The landing page (`/`) has its own header and footer and no sidebar.
 
 ## 11. Do and don't
 
@@ -169,7 +170,7 @@ The header (56 px) with the theme switch is on every screen. The bottom tab bar 
 | Show the masked number `+256 7** *** 001` | Show a full number in a table |
 | One brand-colored button per screen | Three equally loud buttons |
 | Soft red background plus icon plus word for errors | Red text alone |
-| Say "Demo version" plainly | Hide the demo notice |
+| Keep the independence note in the footer | Remove it |
 | "Gate C is closed. Please use Gate D." | "Attention valued guests: ingress via Gate C has been temporarily suspended!" |
 
 ## 12. AI slop checklist (visuals and copy)
