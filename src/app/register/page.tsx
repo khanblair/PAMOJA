@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { COUNTRIES, HOST_COUNTRIES, AFRICAN_COUNTRIES, OUTSIDE_COUNTRIES } from "@/data/countries";
 import { TicketStub } from "@/components/fan/ticket-stub";
+import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
+import { DatePicker } from "@/components/ui/date-picker";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select, type SelectOption } from "@/components/ui/select";
 import { useApp } from "@/components/shell/app-provider";
 import { maskPhone, normalizeTicket } from "@/lib/privacy";
 import type { Registration } from "@/types";
@@ -52,8 +56,10 @@ export default function RegisterPage() {
   const [codeError, setCodeError] = useState("");
   const [formError, setFormError] = useState("");
   const [dialTouched, setDialTouched] = useState(false);
+  const [dialCountry, setDialCountry] = useState("UG");
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setValue,
@@ -82,12 +88,14 @@ export default function RegisterPage() {
   const digits = values.nationalPhone?.replace(/\D/g, "").replace(/^0+/, "") ?? "";
   const previewPhone = digits.length >= 6 ? maskPhone(`+${dial}${digits}`, dial) : `+${dial} •••`;
   const previewStadium = values.matchId === "OTHER" ? values.venue : stadium?.name;
-  const previewDate = values.matchId === "OTHER" ? values.date : match?.kickoffAt;
+  const previewDate = values.matchId === "OTHER" ? values.date : match?.kickoffAt.slice(0, 10);
 
   function onCountryChange(country: string) {
     if (dialTouched) return;
     const item = COUNTRIES.find((entry) => entry.code === country);
-    if (item) setValue("dialCode", item.dialCode);
+    if (!item) return;
+    setValue("dialCode", item.dialCode);
+    setDialCountry(item.code);
   }
 
   function submit(values: FormValues) {
@@ -120,7 +128,7 @@ export default function RegisterPage() {
 
   function confirmCode() {
     if (!pending) return;
-    const result = app.service.verifyDemoCode(pending.id, code, app.ownerKey);
+    const result = app.service.verifyPhoneCode(pending.id, code, app.ownerKey);
     if (result.ok) {
       setComplete(result.value);
       setPending(null);
@@ -135,28 +143,61 @@ export default function RegisterPage() {
     setCodeError("");
   }
 
+  useEffect(() => {
+    if (pending) document.getElementById("otp")?.focus();
+  }, [pending]);
+
+  const stadiumOptions: SelectOption[] = app.data.stadiums.map((entry) => ({
+    value: entry.id,
+    label: `${entry.name} · ${entry.city}`,
+  }));
+  const matchOptions: SelectOption[] = [
+    ...matches.map((entry) => ({
+      value: entry.id,
+      label: `${entry.label} · ${formatMatchDate(entry.kickoffAt, app.locale)}`,
+    })),
+    { value: "OTHER", label: app.t("otherMatch") },
+  ];
+  const countryOptions: SelectOption[] = [
+    ...HOST_COUNTRIES.map((entry) => ({
+      value: entry.code,
+      label: entry.name,
+      group: app.t("groupHost"),
+    })),
+    ...AFRICAN_COUNTRIES.map((entry) => ({
+      value: entry.code,
+      label: entry.name,
+      group: app.t("groupAfrica"),
+    })),
+    { value: "OTHER", label: app.t("groupOutside"), group: app.t("groupOutside") },
+  ];
+  const dialOptions: SelectOption[] = [
+    [HOST_COUNTRIES, app.t("groupHost")],
+    [AFRICAN_COUNTRIES, app.t("groupAfrica")],
+    [OUTSIDE_COUNTRIES, app.t("groupOutside")],
+  ].flatMap(([list, group]) =>
+    (list as typeof COUNTRIES).map((entry) => ({
+      value: entry.code,
+      label: `+${entry.dialCode} ${entry.name}`,
+      group: group as string,
+    })),
+  );
+
   const saved = complete;
   return (
     <div className="container fan page">
-      <div className="page-head">
-        <div>
-          <p className="eyebrow">{app.t("demoMode")}</p>
-          <h1>
-            {saved
-              ? app.t("registeredTitle")
-              : pending
-                ? app.t("phoneCodeTitle")
-                : app.t("registerTitle")}
-          </h1>
-          <p>
-            {saved
-              ? app.t("myTicketsText")
-              : pending
-                ? app.t("phoneCodeText")
-                : app.t("registerText")}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={
+          saved
+            ? app.t("registeredTitle")
+            : pending
+              ? app.t("phoneCodeTitle")
+              : app.t("registerTitle")
+        }
+        description={
+          saved ? app.t("myTicketsText") : pending ? app.t("phoneCodeText") : app.t("registerText")
+        }
+      />
       <div className="ticket">
         <div className="ticket-main">
           {saved ? (
@@ -164,19 +205,18 @@ export default function RegisterPage() {
               <div className="alert success" role="status">
                 {app.t("registeredTitle")}
               </div>
-              <Link className="button secondary" href="/tickets/">
-                {app.t("tickets")}
-              </Link>
-              <button
-                className="button primary"
-                type="button"
+              <ButtonLink href="/tickets/">{app.t("tickets")}</ButtonLink>
+              <Button
+                variant="primary"
                 onClick={() => {
                   setComplete(null);
+                  setDialTouched(false);
+                  setDialCountry("UG");
                   reset();
                 }}
               >
                 {app.t("registerAnother")}
-              </button>
+              </Button>
             </div>
           ) : pending ? (
             <div className="form-stack">
@@ -192,63 +232,64 @@ export default function RegisterPage() {
                   maxLength={6}
                   value={code}
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
-                  aria-describedby="otp-hint otp-error"
+                  aria-describedby={codeError ? "otp-error" : undefined}
                   aria-invalid={Boolean(codeError)}
                 />
-                <span id="otp-hint" className="field-hint">
-                  {app.t("demoCode")}
-                </span>
                 {codeError && (
                   <span id="otp-error" className="field-error" role="alert">
                     {codeError}
                   </span>
                 )}
               </div>
-              <button className="button primary" type="button" onClick={confirmCode}>
+              <Button variant="primary" onClick={confirmCode}>
                 {app.t("confirmCode")}
-              </button>
-              <button className="button quiet" type="button" onClick={changeNumber}>
+              </Button>
+              <Button variant="quiet" onClick={changeNumber}>
                 {app.t("changeNumber")}
-              </button>
-              <button className="button secondary" type="button" disabled>
-                {app.t("resend")}
-              </button>
+              </Button>
             </div>
           ) : (
             <form className="form-stack" onSubmit={handleSubmit(submit)} noValidate>
               <div className="form-grid">
                 <div className="field">
                   <label htmlFor="stadium">{app.t("stadium")}</label>
-                  <select
-                    id="stadium"
-                    {...register("stadiumId", { onChange: () => setValue("matchId", "") })}
-                  >
-                    <option value="">{app.t("chooseStadium")}</option>
-                    {app.data.stadiums.map((entry) => (
-                      <option key={entry.id} value={entry.id}>
-                        {entry.name} · {entry.city}
-                      </option>
-                    ))}
-                  </select>
+                  <Controller
+                    control={control}
+                    name="stadiumId"
+                    render={({ field }) => (
+                      <Select
+                        id="stadium"
+                        value={field.value}
+                        options={stadiumOptions}
+                        placeholder={app.t("chooseStadium")}
+                        onChange={(next) => {
+                          field.onChange(next);
+                          setValue("matchId", "");
+                        }}
+                      />
+                    )}
+                  />
                 </div>
                 <div className="field">
                   <label htmlFor="match">{app.t("match")}</label>
-                  <select
-                    id="match"
-                    {...register("matchId")}
-                    aria-invalid={Boolean(errors.matchId)}
-                    aria-describedby="match-error"
-                  >
-                    <option value="">{app.t("chooseMatch")}</option>
-                    {matches.map((entry) => (
-                      <option key={entry.id} value={entry.id}>
-                        {entry.label} · {formatMatchDate(entry.kickoffAt, app.locale)}
-                      </option>
-                    ))}
-                    <option value="OTHER">{app.t("otherMatch")}</option>
-                  </select>
+                  <Controller
+                    control={control}
+                    name="matchId"
+                    render={({ field }) => (
+                      <Select
+                        id="match"
+                        fieldRef={field.ref}
+                        value={field.value}
+                        options={matchOptions}
+                        placeholder={app.t("chooseMatch")}
+                        invalid={Boolean(errors.matchId)}
+                        aria-describedby={errors.matchId ? "match-error" : undefined}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
                   {errors.matchId && (
-                    <span className="field-error" id="match-error">
+                    <span className="field-error" id="match-error" role="alert">
                       {app.t("required")}
                     </span>
                   )}
@@ -266,22 +307,29 @@ export default function RegisterPage() {
                         aria-describedby="venue-error"
                       />
                       {errors.venue && (
-                        <span className="field-error" id="venue-error">
+                        <span className="field-error" id="venue-error" role="alert">
                           {app.t("required")}
                         </span>
                       )}
                     </div>
                     <div className="field">
                       <label htmlFor="date">{app.t("matchDate")}</label>
-                      <input
-                        id="date"
-                        type="date"
-                        {...register("date")}
-                        aria-invalid={Boolean(errors.date)}
-                        aria-describedby="date-error"
+                      <Controller
+                        control={control}
+                        name="date"
+                        render={({ field }) => (
+                          <DatePicker
+                            id="date"
+                            fieldRef={field.ref}
+                            value={field.value}
+                            onChange={field.onChange}
+                            invalid={Boolean(errors.date)}
+                            aria-describedby={errors.date ? "date-error" : undefined}
+                          />
+                        )}
                       />
                       {errors.date && (
-                        <span className="field-error" id="date-error">
+                        <span className="field-error" id="date-error" role="alert">
                           {app.t("required")}
                         </span>
                       )}
@@ -290,33 +338,28 @@ export default function RegisterPage() {
                 )}
                 <div className="field">
                   <label htmlFor="country">{app.t("country")}</label>
-                  <select
-                    id="country"
-                    {...register("country", {
-                      onChange: (event) => onCountryChange(event.target.value),
-                    })}
-                    aria-invalid={Boolean(errors.country)}
-                    aria-describedby="country-error"
-                  >
-                    <option value="">{app.t("chooseCountry")}</option>
-                    <optgroup label="Host nations">
-                      {HOST_COUNTRIES.map((entry) => (
-                        <option key={entry.code} value={entry.code}>
-                          {entry.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Africa">
-                      {AFRICAN_COUNTRIES.map((entry) => (
-                        <option key={entry.code} value={entry.code}>
-                          {entry.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <option value="OTHER">Outside Africa</option>
-                  </select>
+                  <Controller
+                    control={control}
+                    name="country"
+                    render={({ field }) => (
+                      <Select
+                        id="country"
+                        fieldRef={field.ref}
+                        searchable
+                        value={field.value}
+                        options={countryOptions}
+                        placeholder={app.t("chooseCountry")}
+                        invalid={Boolean(errors.country)}
+                        aria-describedby={errors.country ? "country-error" : undefined}
+                        onChange={(next) => {
+                          field.onChange(next);
+                          onCountryChange(next);
+                        }}
+                      />
+                    )}
+                  />
                   {errors.country && (
-                    <span className="field-error" id="country-error">
+                    <span className="field-error" id="country-error" role="alert">
                       {app.t("required")}
                     </span>
                   )}
@@ -349,36 +392,19 @@ export default function RegisterPage() {
                 </div>
                 <div className="field">
                   <label htmlFor="dial">{app.t("dialCode")}</label>
-                  <select
+                  <Select
                     id="dial"
-                    value={dial}
-                    onChange={(event) => {
+                    searchable
+                    value={dialCountry}
+                    options={dialOptions}
+                    onChange={(next) => {
+                      const item = COUNTRIES.find((entry) => entry.code === next);
+                      if (!item) return;
                       setDialTouched(true);
-                      setValue("dialCode", event.target.value);
+                      setDialCountry(item.code);
+                      setValue("dialCode", item.dialCode);
                     }}
-                  >
-                    <optgroup label="Host nations">
-                      {HOST_COUNTRIES.map((entry) => (
-                        <option key={entry.code} value={entry.dialCode}>
-                          +{entry.dialCode} {entry.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Africa">
-                      {AFRICAN_COUNTRIES.map((entry) => (
-                        <option key={entry.code} value={entry.dialCode}>
-                          +{entry.dialCode} {entry.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Outside Africa">
-                      {OUTSIDE_COUNTRIES.map((entry) => (
-                        <option key={entry.code} value={entry.dialCode}>
-                          +{entry.dialCode} {entry.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
+                  />
                 </div>
                 <div className="field">
                   <label htmlFor="phone">{app.t("phone")}</label>
@@ -418,13 +444,9 @@ export default function RegisterPage() {
                   {formError}
                 </div>
               )}
-              <button
-                className="button primary"
-                type="submit"
-                disabled={isSubmitting || !app.ownerKey}
-              >
+              <Button variant="primary" type="submit" disabled={isSubmitting || !app.ownerKey}>
                 {isSubmitting ? app.t("saving") : app.t("registerButton")}
-              </button>
+              </Button>
             </form>
           )}
         </div>
