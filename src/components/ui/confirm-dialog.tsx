@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useApp } from "@/components/shell/app-provider";
 
 type ConfirmDialogProps = {
@@ -19,6 +19,8 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const { t } = useApp();
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const node = dialog.current;
@@ -36,13 +38,13 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     <dialog
       ref={dialog}
       className="dialog"
-      aria-labelledby="dialog-title"
-      aria-describedby="dialog-description"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       onCancel={props.onClose}
       onClose={props.onClose}
     >
-      <h2 id="dialog-title">{props.title}</h2>
-      <p id="dialog-description">{props.description}</p>
+      <h2 id={titleId}>{props.title}</h2>
+      <p id={descriptionId}>{props.description}</p>
       {props.children}
       <div className="dialog-actions">
         <button ref={cancel} className="button secondary" type="button" onClick={props.onClose}>
