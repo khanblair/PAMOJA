@@ -98,6 +98,7 @@ Owner values: `Lead dev` or `AI agent`.
 | 2026-11-30 | The generated `seed.json` is loaded by the app; `seed.ts` is its deterministic source. Reveal reason is optional, but full-number CSV export requires a reason. Reset preserves audit entries. Split-screen demo roles are limited to same-origin named frames | Resolves review intent questions using the documented product behavior and demo constraints |
 | 2026-11-30 | The CSV apostrophe prefix and UTF-8 BOM remain. They protect formula-like cells and make exported text easier to open in spreadsheet software. Storage quota remains a demo limit; a visible error appears if a write fails | Fake-data browser-only release; real data requires server persistence |
 | 2026-11-30 | UI audit: one landing page at `/` with a card per role. Each role opens in its own tab and the session is kept per tab in `sessionStorage`, so fan, organizer and admin run side by side. There is no role dropdown and no demo banner, `/demo` page or demo wording. One organizer account sees all stadiums. The fan app uses the same sidebar, rail and bottom tabs as the other roles. A sticky header holds a Home button, a theme icon menu and Sign out. Footer keeps one independence note | Blair's UI audit request. Supersedes F-17 (`/demo` split-screen page), the demo banner rule and the fan top-tabs rule |
+| 2026-11-30 | Role cards are real links with `target="_blank"` and `?as=<role>`, not `window.open`. A script-opened tab can be blocked by the browser and the card then did nothing or opened in the same tab. The provider signs the new tab in once and removes the parameter. Saved data from an older seed version is replaced from the seed | Blair reported that the role buttons did not open a new tab. Saved data from before the single organizer user had no `organizer`, so sign-in failed silently |
 
 ## Open questions
 
@@ -123,6 +124,7 @@ See product-scope.md section 12 (questions 1 to 8), mobile.md section 15, and li
 | 2026-11-30 | AI agent | Read the repo, compared the docs to `index.html`, asked Blair the alignment questions, updated the docs. Nothing committed |
 | 2026-11-30 | AI agent | Built the local Next.js PWA and domain services, resolved the Codex review items, added root middleware, and passed `pnpm check`, formatting, audit and coverage (25 unit tests; 90.72% combined feature/library lines). Browser suite had five passes and one split-screen timeout; user deferred further headless checks. Publication remains pending. |
 | 2026-11-30 | AI agent | UI audit and fixes on branch `ui/audit-fixes`: shared Select, DatePicker, DateTimePicker, Pagination, DataTable and other components; landing page; new shell; logo and icons; roles in tabs; demo wording removed; one organizer. Two Codex sessions migrated the organizer, admin and fan list screens. Not checked in a browser |
+| 2026-11-30 | AI agent | Branch `ui/role-tabs-and-spacing`: dropdown label spacing, role cards as new-tab links, seed version check, loading guard on role layouts. Not checked in a browser |
 
 ## File changes log
 

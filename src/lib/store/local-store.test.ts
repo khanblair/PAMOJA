@@ -57,4 +57,17 @@ describe("LocalStore", () => {
     expect(store.getSnapshot().registrations).toHaveLength(1);
     store.close();
   });
+
+  it("replaces saved data from an older seed version", () => {
+    const seed = createSeed();
+    const old = { ...seed, meta: { ...seed.meta, seedVersion: seed.meta.seedVersion - 1 } };
+    old.users = old.users.filter((user) => user.id !== "organizer");
+    window.localStorage.setItem("pamoja:data", JSON.stringify(old));
+    const store = new LocalStore(seed);
+    expect(store.getSnapshot().users.some((user) => user.id === "organizer")).toBe(true);
+    expect(store.hasInvalidStoredData()).toBe(false);
+    const saved = JSON.parse(window.localStorage.getItem("pamoja:data")!);
+    expect(saved.meta.seedVersion).toBe(seed.meta.seedVersion);
+    store.close();
+  });
 });

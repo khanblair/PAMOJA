@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useApp } from "@/components/shell/app-provider";
 
 export default function OrganizerLayout({ children }: { children: React.ReactNode }) {
-  const { session, t } = useApp();
+  const { session, ready, t } = useApp();
+  if (!ready) return null;
   if (session?.role !== "org")
     return (
       <div className="container page">

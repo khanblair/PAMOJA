@@ -60,6 +60,7 @@ The docs check compares this table with every file under `src/`, `scripts/`, `pu
 | `src/components/landing/landing-header.tsx` | Landing page header with language, theme and register button. |
 | `src/components/landing/role-card.tsx` | Role card that opens a role in a new tab. |
 | `src/components/org/bar-chart.tsx` | Bar chart UI component. |
+| `src/components/shell/app-provider.test.tsx` | Unit tests for the role entry link and the session. |
 | `src/components/shell/app-provider.tsx` | Browser data, session, theme and language context. |
 | `src/components/shell/app-shell.tsx` | Header, sidebar, bottom tabs and page chrome for every role. |
 | `src/components/shell/language-menu.tsx` | Language icon menu (English, Swahili). |

@@ -25,12 +25,12 @@ type AppContextValue = {
   ownerKey: string;
   login: (userId: string) => boolean;
   logout: () => void;
-  endSession: () => void;
   locale: Locale;
   setLocale: (locale: Locale) => void;
   theme: Theme;
   setTheme: (theme: Theme) => void;
   t: (key: TextKey) => string;
+  ready: boolean;
   invalidData: boolean;
   resetInvalidData: () => void;
 };
@@ -80,6 +80,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [data, store]);
 
   useEffect(() => {
+    // A role entry link such as /org/?as=organizer signs in this tab once, then removes the parameter.
+    const params = new URLSearchParams(window.location.search);
+    const userId = params.get("as");
+    if (!userId) return;
+    params.delete("as");
+    const search = params.toString() ? `?${params.toString()}` : "";
+    window.history.replaceState(null, "", window.location.pathname + search + window.location.hash);
+    const result = signIn(store.getSnapshot(), userId);
+    if (!result.ok) return;
+    setSession(result.value);
+    setOwnerKey(result.value.role === "fan" ? result.value.userId : deviceOwnerKey());
+    service.recordAuth(result.value, "login");
+  }, [service, store]);
+
+  useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
   useEffect(() => {
@@ -108,12 +123,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setOwnerKey(deviceOwnerKey());
   }, [service, session]);
 
-  const endSession = useCallback(() => {
-    signOut();
-    setSession(null);
-    setOwnerKey(deviceOwnerKey());
-  }, []);
-
   const setLocale = useCallback((next: Locale) => {
     changeLocale(next);
     try {
@@ -141,12 +150,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ownerKey,
         login,
         logout,
-        endSession,
         locale,
         setLocale,
         theme,
         setTheme,
         t,
+        ready: themeReady,
         invalidData,
         resetInvalidData,
       }}

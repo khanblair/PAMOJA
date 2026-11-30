@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Megaphone, ShieldCheck, Ticket, Users } from "lucide-react";
 import { TicketStub } from "@/components/fan/ticket-stub";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -22,20 +21,12 @@ const PRIVACY_POINTS: TextKey[] = ["privacy1", "privacy2", "privacy3", "privacy4
 
 export default function HomePage() {
   const app = useApp();
-  const router = useRouter();
   const byStadium: Record<string, number> = {};
   for (const entry of app.data.registrations) {
     if (entry.status !== "active") continue;
     const name = app.data.stadiums.find((item) => item.id === entry.stadiumId)?.name;
     const label = name ?? app.t("unassigned");
     byStadium[label] = (byStadium[label] ?? 0) + 1;
-  }
-
-  function enter(userId: string, href: string) {
-    if (!app.login(userId)) return;
-    // The new tab copies this tab's session when it opens. This tab goes back to signed out.
-    if (window.open(href, "_blank")) app.endSession();
-    else router.push(href);
   }
 
   return (
@@ -95,21 +86,21 @@ export default function HomePage() {
                 title={app.t("roleFan")}
                 text={app.t("fanRoleText")}
                 action={app.t("signInFan")}
-                onChoose={() => enter("fan", "/tickets/")}
+                href="/tickets/?as=fan"
               />
               <RoleCard
                 icon={Users}
                 title={app.t("roleOrg")}
                 text={app.t("orgRoleText")}
                 action={app.t("signInOrg")}
-                onChoose={() => enter("organizer", "/org/")}
+                href="/org/?as=organizer"
               />
               <RoleCard
                 icon={ShieldCheck}
                 title={app.t("roleAdmin")}
                 text={app.t("adminRoleText")}
                 action={app.t("signInAdmin")}
-                onChoose={() => enter("admin", "/admin/")}
+                href="/admin/?as=admin"
               />
             </div>
           </div>
