@@ -673,10 +673,13 @@ small,
   place-items: center;
   padding: var(--space-4);
 }
+/* Tailwind's reset sets margin: 0 on every element, which removes the browser's auto margin that centers a modal dialog. */
 .dialog {
-  width: min(100%, 480px);
-  max-height: min(90vh, 700px);
+  width: min(calc(100% - 2rem), 480px);
+  margin: auto;
+  max-height: min(90dvh, 700px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
   color: var(--ink);
   border-radius: var(--radius-lg);
