@@ -3,7 +3,7 @@ import { makeCsv, maskPhone, normalizeTicket, purgeDate } from "./privacy";
 
 describe("privacy helpers", () => {
   it("normalizes a ticket and masks a phone", () => {
-    expect(normalizeTicket(" demo _ ke-01! ")).toBe("DEMOKE-01");
+    expect(normalizeTicket(" pmj _ ke-01! ")).toBe("PMJKE-01");
     expect(maskPhone("+256700000001", "256")).toBe("+256 7** *** 001");
   });
 

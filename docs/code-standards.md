@@ -81,7 +81,7 @@ Full rules are in security.md. The short version:
 ## 7. Performance
 
 - Respect the budgets in architecture.md section 10.
-- Load heavy code on demand (`next/dynamic`), for example the split-screen demo frames.
+- Load heavy code on demand (`next/dynamic`), for example heavy dialogs and the export builder.
 - Paginate long lists at 25 rows.
 - Avoid re-render storms: select small slices from the store, memoize only after measuring.
 - Images: none in v1 beyond icons. Use SVG for icons and decoration.

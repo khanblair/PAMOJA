@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   ClipboardList,
+  Download,
   Home,
   LayoutDashboard,
+  LogOut,
   Megaphone,
   MessageSquare,
   Settings,
@@ -15,10 +16,17 @@ import {
   Ticket,
   Users,
 } from "lucide-react";
-import { useApp } from "./app-provider";
+import { Logo } from "@/components/brand/logo";
+import { IconButton } from "@/components/ui/icon-button";
+import type { Session } from "@/types";
 import type { TextKey } from "@/lib/i18n";
+import { useApp } from "./app-provider";
+import { StatusBanners } from "./status-banners";
+import { ThemeMenu } from "./theme-menu";
+import { useShellStatus } from "./use-shell-status";
 
 type NavItem = { href: string; label: TextKey; icon: typeof Home };
+
 const FAN_NAV: NavItem[] = [
   { href: "/register/", label: "register", icon: ClipboardList },
   { href: "/tickets/", label: "tickets", icon: Ticket },
@@ -41,13 +49,25 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/admin/audit/", label: "audit", icon: ShieldCheck },
   { href: "/admin/retention/", label: "retention", icon: Activity },
 ];
-const ADMIN_MOBILE_NAV: NavItem[] = [
+const ADMIN_PHONE_NAV: NavItem[] = [
   ADMIN_NAV[0],
   ADMIN_NAV[1],
   ADMIN_NAV[2],
   ADMIN_NAV[5],
   { href: "/admin/more/", label: "more", icon: Settings },
 ];
+
+const ROLE_LABEL: Record<Session["role"], TextKey> = {
+  fan: "roleFan",
+  org: "roleOrg",
+  admin: "roleAdmin",
+};
+
+function sectionOf(pathname: string): "org" | "admin" | "fan" {
+  if (pathname.startsWith("/org/")) return "org";
+  if (pathname.startsWith("/admin/")) return "admin";
+  return "fan";
+}
 
 function NavLinks({ items, pathname }: { items: NavItem[]; pathname: string }) {
   const { t } = useApp();
@@ -71,76 +91,28 @@ function NavLinks({ items, pathname }: { items: NavItem[]; pathname: string }) {
   );
 }
 
-function ThemeControl() {
-  const { t, theme, setTheme } = useApp();
-  return (
-    <fieldset className="theme-control" aria-label={t("theme")}>
-      <legend className="sr-only">{t("theme")}</legend>
-      {(["system", "light", "dark"] as const).map((choice) => (
-        <label key={choice}>
-          <input
-            type="radio"
-            name="theme"
-            checked={theme === choice}
-            onChange={() => setTheme(choice)}
-          />
-          <span>{t(choice)}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const app = useApp();
   const pathname = usePathname();
   const router = useRouter();
-  const [offline, setOffline] = useState(false);
-  const [updateReady, setUpdateReady] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
-  const [isDemoFrame, setIsDemoFrame] = useState(false);
-  const nav = pathname.startsWith("/org/")
-    ? ORG_NAV
-    : pathname.startsWith("/admin/")
-      ? ADMIN_NAV
-      : FAN_NAV;
-  const management = pathname.startsWith("/org/") || pathname.startsWith("/admin/");
+  const status = useShellStatus();
 
-  useEffect(() => {
-    setIsDemoFrame(
-      window.parent !== window && (window.name === "pamoja-fan" || window.name === "pamoja-org"),
+  if (pathname === "/")
+    return (
+      <>
+        <StatusBanners offline={status.offline} updateReady={status.updateReady} />
+        {children}
+      </>
     );
-    const updateOnline = () => setOffline(!navigator.onLine);
-    updateOnline();
-    window.addEventListener("online", updateOnline);
-    window.addEventListener("offline", updateOnline);
-    const prompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event);
-    };
-    window.addEventListener("beforeinstallprompt", prompt);
-    const ready = (event: MessageEvent) => {
-      if (event.data?.type === "PAMOJA_UPDATE_READY") setUpdateReady(true);
-    };
-    navigator.serviceWorker?.addEventListener("message", ready);
-    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production")
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-    return () => {
-      window.removeEventListener("online", updateOnline);
-      window.removeEventListener("offline", updateOnline);
-      window.removeEventListener("beforeinstallprompt", prompt);
-      navigator.serviceWorker?.removeEventListener("message", ready);
-    };
-  }, []);
 
-  function chooseRole(userId: string) {
-    if (userId === "") {
-      app.logout();
-      router.push("/");
-      return;
-    }
-    if (app.login(userId))
-      router.push(userId === "fan" ? "/tickets/" : userId === "admin" ? "/admin/" : "/org/");
+  const section = sectionOf(pathname);
+  const nav = { org: ORG_NAV, admin: ADMIN_NAV, fan: FAN_NAV }[section];
+  const phoneNav = section === "admin" ? ADMIN_PHONE_NAV : nav;
+  const role = app.session?.role;
+
+  function signOut() {
+    app.logout();
+    router.push("/");
   }
 
   return (
@@ -148,104 +120,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <a className="skip" href="#main">
         {app.t("skipContent")}
       </a>
-      <div className="demo-banner">{app.t("demoBanner")}</div>
-      {offline && (
-        <div className="offline-banner" role="status">
-          {app.t("offline")}
-        </div>
-      )}
-      {updateReady && (
-        <div className="offline-banner" role="status">
-          {app.t("updateReady")}{" "}
-          <button className="button small quiet" onClick={() => location.reload()}>
-            {app.t("reload")}
-          </button>
-        </div>
-      )}
-      {app.invalidData && (
-        <div className="alert error container" role="alert">
-          {app.t("invalidData")}{" "}
-          <button className="button small secondary" onClick={app.resetInvalidData}>
-            {app.t("resetData")}
-          </button>
-        </div>
-      )}
-      {app.store.hasStorageError() && (
-        <div className="alert error container" role="alert">
-          {app.t("storageError")}
-        </div>
-      )}
+      <StatusBanners offline={status.offline} updateReady={status.updateReady} />
       <header className="app-header">
         <Link href="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            P
-          </span>
-          <span>PAMOJA</span>
+          <Logo />
         </Link>
         <div className="header-actions">
-          <ThemeControl />
-          {!isDemoFrame && (
-            <label className="role-control">
-              <span className="sr-only">{app.t("role")}</span>
-              <select
-                value={app.session?.userId ?? ""}
-                onChange={(event) => chooseRole(event.target.value)}
-                aria-label={app.t("role")}
-              >
-                <option value="">{app.t("signedOut")}</option>
-                {app.data.users
-                  .filter((user) => user.active)
-                  .map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+          {status.canInstall && (
+            <IconButton
+              bordered
+              label={app.t("install")}
+              icon={Download}
+              onClick={status.install}
+            />
           )}
-          {installPrompt && (
-            <button
-              className="button small secondary"
-              onClick={() => {
-                (installPrompt as Event & { prompt: () => Promise<void> }).prompt();
-                setInstallPrompt(null);
-              }}
-            >
-              {app.t("install")}
-            </button>
-          )}
+          <Link
+            href="/"
+            className="icon-button bordered"
+            aria-label={app.t("backHome")}
+            title={app.t("backHome")}
+          >
+            <Home size={20} strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+          <ThemeMenu />
+          {role && <IconButton bordered label={app.t("signOut")} icon={LogOut} onClick={signOut} />}
         </div>
       </header>
-      {management ? (
-        <div className="shell-layout">
-          <nav className="side-nav" aria-label={app.t("mainNavigation")}>
-            <NavLinks items={nav} pathname={pathname} />
-          </nav>
-          <div className="shell-main">
-            <main id="main">{children}</main>
-          </div>
-        </div>
-      ) : (
-        <>
-          <nav className="fan-top-nav container fan" aria-label={app.t("mainNavigation")}>
-            <NavLinks items={nav} pathname={pathname} />
-          </nav>
-          <main id="main">{children}</main>
-        </>
-      )}
+      <div className="shell-layout">
+        <nav className="side-nav" aria-label={app.t("mainNavigation")}>
+          {role && <p className="side-role">{app.t(ROLE_LABEL[role])}</p>}
+          <NavLinks items={nav} pathname={pathname} />
+        </nav>
+        <main id="main" className="shell-main">
+          {children}
+          <footer className="footer">{app.t("independent")}</footer>
+        </main>
+      </div>
       <nav className="bottom-nav" aria-label={app.t("mobileNavigation")}>
-        <NavLinks
-          items={
-            pathname.startsWith("/admin/")
-              ? ADMIN_MOBILE_NAV
-              : pathname.startsWith("/org/")
-                ? ORG_NAV
-                : FAN_NAV
-          }
-          pathname={pathname}
-        />
+        <NavLinks items={phoneNav} pathname={pathname} />
       </nav>
-      <footer className="footer">{app.t("independent")}</footer>
     </>
   );
 }

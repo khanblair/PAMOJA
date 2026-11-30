@@ -42,7 +42,7 @@ In v1, boundaries 1 and 2 are only simulated.
 
 ## 2. Authentication and device pairing
 
-- v1: demo login with three fixed accounts (fan, organizer, admin). No passwords, no real identity. A banner says "Demo".
+- v1: one-tap entry with three fixed accounts (fan, organizer, admin). No passwords, no real identity. The session is kept per browser tab in `sessionStorage`. The footer says the project is independent.
 - v1: no device pairing. Fans are accountless and tied to a random device id.
 - v2 plan: Auth.js sessions on the server. Fans sign in with a phone code. Organizers and admins sign in with email plus a second factor. Session cookies are `HttpOnly`, `Secure`, `SameSite=Lax`. Sessions expire after inactivity.
 - Phone code (v2): 6 digits, valid 10 minutes, 5 tries, rate limited per number and per IP.
@@ -73,7 +73,7 @@ Permission matrix (applies to both modes):
 | Manage incidents | Create help request | Yes | View |
 | Manage orgs, stadiums, matches, users | No | No | Yes |
 | View audit log | No | Own org | All |
-| Reset demo or purge | No | No | Yes |
+| Reset data or purge | No | No | Yes |
 
 Rule: deny by default. A missing rule means no access. Exception: Unassigned rows (fans who chose Other match) have no stadium, so every organizer can see them (Blair's decision, see the decisions log in progress-tracker.md).
 
@@ -90,7 +90,7 @@ Rule: deny by default. A missing rule means no access. Exception: Unassigned row
 - The Next.js app requires a server-capable host (Vercel is the deployment target). HTTPS is required; root `middleware.ts` sets HSTS on HTTPS requests.
 - No admin panel on a separate port or hidden URL. Admin is a role, not a place.
 - Root `middleware.ts` sets the security headers on application routes:
-  - `Content-Security-Policy`: `default-src 'self'`, `frame-ancestors 'self'`, `object-src 'none'`, `base-uri 'self'`. Scripts and styles currently allow inline content because the Next.js prerendered pages contain inline hydration code. This is a demo limitation; a nonce-based CSP and server authorization are required before real data.
+  - `Content-Security-Policy`: `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`. Scripts and styles currently allow inline content because the Next.js prerendered pages contain inline hydration code. This is a demo limitation; a nonce-based CSP and server authorization are required before real data.
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: strict-origin-when-cross-origin`
   - `Permissions-Policy`: camera, microphone, geolocation off
@@ -122,7 +122,7 @@ Everything below is untrusted: form fields, URL parameters, anything read back f
 
 - Demo data is fake, so a bug leaks nothing real.
 - Storage is per origin. A bug in one deployment cannot read another's data.
-- Split-screen frames are same-origin only (`frame-ancestors 'self'`). Nothing else may frame the app.
+- Nothing may frame the app (`frame-ancestors 'none'`), and the app frames nothing (`frame-src 'none'`).
 - Dev agents run with the least access: repo files, no production tokens, no personal data.
 - v2: the database user used by the app can read and write app tables only. Admin database access is separate and logged.
 
@@ -177,7 +177,7 @@ Run before every deploy to a public URL:
 - [ ] No real data in seed.json (spot check 10 rows)
 - [ ] Security headers present (check response headers)
 - [ ] CSP has no violations in the browser console on every route
-- [ ] "Demo" banner and "independent prototype" notice visible
+- [ ] The independence note is visible in the footer
 - [ ] No `dangerouslySetInnerHTML` in the codebase
 - [ ] Export test: formula payloads are neutralized
 - [ ] Audit entries contain no phone numbers

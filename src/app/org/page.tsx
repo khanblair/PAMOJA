@@ -1,10 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { BarChart3 } from "lucide-react";
 import { useApp } from "@/components/shell/app-provider";
 import { BarChart } from "@/components/org/bar-chart";
+import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select } from "@/components/ui/select";
 import { countryName } from "@/data/countries";
+import { isoToEat, todayEat } from "@/lib/calendar";
 
 export default function OrganizerDashboard() {
   const app = useApp();
@@ -30,10 +36,10 @@ export default function OrganizerDashboard() {
     const countryLabel = countryName(entry.country);
     byCountry[countryLabel] = (byCountry[countryLabel] ?? 0) + 1;
   });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEat();
   const stats = [
     [app.t("registered"), filtered.length],
-    [app.t("today"), filtered.filter((entry) => entry.createdAt.slice(0, 10) === today).length],
+    [app.t("today"), filtered.filter((entry) => isoToEat(entry.createdAt)?.date === today).length],
     [app.t("countries"), Object.keys(byCountry).length],
     [
       app.t("stadiumsCount"),
@@ -42,74 +48,67 @@ export default function OrganizerDashboard() {
   ] as const;
   return (
     <div className="container page">
-      <div className="page-head">
-        <div>
-          <p className="eyebrow">{app.t("signInOrg")}</p>
-          <h1>{app.t("dashboard")}</h1>
-          <p>{app.t("orgRoleText")}</p>
-        </div>
-        <Link href="/org/broadcasts/" className="button primary">
-          {app.t("sendBroadcast")}
-        </Link>
-      </div>
+      <PageHeader
+        title={app.t("dashboard")}
+        description={app.t("orgRoleText")}
+        actions={
+          <ButtonLink href="/org/broadcasts/" variant="primary">
+            {app.t("sendBroadcast")}
+          </ButtonLink>
+        }
+      />
       <div className="toolbar">
         <div className="chip-row">
           <div className="field">
             <label htmlFor="dash-stadium">{app.t("stadium")}</label>
-            <select
+            <Select
               id="dash-stadium"
               value={stadiumId}
-              onChange={(event) => {
-                setStadiumId(event.target.value);
+              onChange={(value) => {
+                setStadiumId(value);
                 setMatchId("");
               }}
-            >
-              <option value="">{app.t("allStadiums")}</option>
-              {stadiums.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-              <option value="unassigned">{app.t("unassigned")}</option>
-            </select>
+              options={[
+                { value: "", label: app.t("allStadiums") },
+                ...stadiums.map((entry) => ({ value: entry.id, label: entry.name })),
+                { value: "unassigned", label: app.t("unassigned") },
+              ]}
+            />
           </div>
           <div className="field">
             <label htmlFor="dash-match">{app.t("match")}</label>
-            <select
+            <Select
               id="dash-match"
               value={matchId}
-              onChange={(event) => setMatchId(event.target.value)}
-            >
-              <option value="">{app.t("allMatches")}</option>
-              {app.data.matches
-                .filter((entry) => !stadiumId || entry.stadiumId === stadiumId)
-                .filter((entry) => stadiums.some((stadium) => stadium.id === entry.stadiumId))
-                .map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.label}
-                  </option>
-                ))}
-            </select>
+              onChange={setMatchId}
+              options={[
+                { value: "", label: app.t("allMatches") },
+                ...app.data.matches
+                  .filter((entry) => !stadiumId || entry.stadiumId === stadiumId)
+                  .filter((entry) => stadiums.some((stadium) => stadium.id === entry.stadiumId))
+                  .map((entry) => ({ value: entry.id, label: entry.label })),
+              ]}
+            />
           </div>
           <div className="field">
             <label htmlFor="dash-country">{app.t("country")}</label>
-            <select
+            <Select
               id="dash-country"
               value={country}
-              onChange={(event) => setCountry(event.target.value)}
-            >
-              <option value="">{app.t("allCountries")}</option>
-              {[...new Set(visible.map((entry) => entry.country))].map((entry) => (
-                <option key={entry} value={entry}>
-                  {countryName(entry)}
-                </option>
-              ))}
-            </select>
+              onChange={setCountry}
+              options={[
+                { value: "", label: app.t("allCountries") },
+                ...[...new Set(visible.map((entry) => entry.country))].map((entry) => ({
+                  value: entry,
+                  label: countryName(entry),
+                })),
+              ]}
+            />
           </div>
         </div>
         {(stadiumId || matchId || country) && (
-          <button
-            className="button quiet"
+          <Button
+            variant="quiet"
             onClick={() => {
               setStadiumId("");
               setMatchId("");
@@ -117,7 +116,7 @@ export default function OrganizerDashboard() {
             }}
           >
             {app.t("clearFilters")}
-          </button>
+          </Button>
         )}
       </div>
       <div className="stats-grid">
@@ -137,19 +136,21 @@ export default function OrganizerDashboard() {
           <BarChart title={app.t("byCountry")} counts={byCountry} />
         </div>
       ) : (
-        <div className="panel empty">
-          <p>{app.t("noResults")}</p>
-          <button
-            className="button secondary"
-            onClick={() => {
-              setStadiumId("");
-              setMatchId("");
-              setCountry("");
-            }}
-          >
-            {app.t("clearFilters")}
-          </button>
-        </div>
+        <EmptyState
+          icon={BarChart3}
+          title={app.t("noResults")}
+          action={
+            <Button
+              onClick={() => {
+                setStadiumId("");
+                setMatchId("");
+                setCountry("");
+              }}
+            >
+              {app.t("clearFilters")}
+            </Button>
+          }
+        />
       )}
     </div>
   );

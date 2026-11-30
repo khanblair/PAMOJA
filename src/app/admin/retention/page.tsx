@@ -3,6 +3,11 @@
 import { useState } from "react";
 import { useApp } from "@/components/shell/app-provider";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { PageHeader } from "@/components/ui/page-header";
+import { TextInput } from "@/components/ui/text-input";
+import { formatDate } from "@/lib/calendar";
 import { purgeDate } from "@/lib/privacy";
 
 export default function RetentionPage() {
@@ -10,6 +15,7 @@ export default function RetentionPage() {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [notice, setNotice] = useState("");
+  const [failed, setFailed] = useState(false);
   const date = purgeDate(
     process.env.NEXT_PUBLIC_TOURNAMENT_END_DATE ?? app.data.meta.tournamentEndDate,
   );
@@ -22,6 +28,7 @@ export default function RetentionPage() {
   function purge() {
     if (app.session?.role !== "admin" || typed !== "PURGE") return;
     const result = app.service.purge(app.session);
+    setFailed(!result.ok);
     setNotice(result.ok ? `${result.value} ${app.t("registered")}` : app.t("errorGeneric"));
     setOpen(false);
     setTyped("");
@@ -29,21 +36,16 @@ export default function RetentionPage() {
 
   return (
     <div className="container page">
-      <div className="page-head">
-        <div>
-          <h1>{app.t("retention")}</h1>
-          <p>{app.t("purgeText")}</p>
-        </div>
-      </div>
+      <PageHeader title={app.t("retention")} description={app.t("purgeText")} />
       {notice && (
-        <div className="alert success" role="status">
+        <div className={`alert ${failed ? "error" : "success"}`} role="status">
           {notice}
         </div>
       )}
       <div className="two-col">
         <section className="panel retention-card">
           <p className="eyebrow">{app.t("purgeDate")}</p>
-          <strong className="retention-date mono">{date}</strong>
+          <strong className="retention-date mono">{formatDate(date, app.locale)}</strong>
           <p>
             {app.t("daysLeft")}: <span className="mono">{days}</span>
           </p>
@@ -51,9 +53,9 @@ export default function RetentionPage() {
         <section className="panel form-stack">
           <h2>{app.t("purge")}</h2>
           <p className="muted">{app.t("purgeText")}</p>
-          <button className="button danger" type="button" onClick={() => setOpen(true)}>
+          <Button variant="danger" onClick={() => setOpen(true)}>
             {app.t("purge")}
-          </button>
+          </Button>
         </section>
       </div>
       <ConfirmDialog
@@ -69,16 +71,16 @@ export default function RetentionPage() {
         disabled={typed !== "PURGE"}
         danger
       >
-        <div className="field">
-          <label htmlFor="type-purge">{app.t("typePurge")}</label>
-          <input
-            id="type-purge"
-            type="text"
-            autoComplete="off"
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-          />
-        </div>
+        <Field label={app.t("typePurge")}>
+          {({ id }) => (
+            <TextInput
+              id={id}
+              autoComplete="off"
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+          )}
+        </Field>
       </ConfirmDialog>
     </div>
   );

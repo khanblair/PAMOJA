@@ -2,7 +2,7 @@
   "id": "/",
   "name": "PAMOJA Fan Register",
   "short_name": "PAMOJA",
-  "description": "Independent matchday safety register demo for fans and organizers.",
+  "description": "Register a match ticket and phone number so organizers can reach you if something happens at the stadium.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -27,7 +27,7 @@ Thousands of local and visiting fans attend matches in three countries. When som
 | --- | --- |
 | Fan registers a ticket | Under 60 seconds, 6 fields or fewer |
 | 5 minute client demo | Runs start to finish with no restart and no dead clicks |
-| Split-screen broadcast | Fan phone shows the message within 1 second of "Send" |
+| Cross-tab broadcast | The fan tab shows the message within 1 second of "Send" in the organizer tab |
 | Works on bad networks | After first visit, register form and tickets work offline |
 | Speed | Register page first load under 200 KB JS (gzip), LCP under 2.5 s on throttled Slow 4G |
 | Quality | Lighthouse Performance, Accessibility, Best Practices at 90 or higher |
@@ -45,21 +45,21 @@ Thousands of local and visiting fans attend matches in three countries. When som
 1. Safety use only. No marketing, ever.
 2. Under a minute for the fan.
 3. Hidden by default. Showing a phone number is a deliberate, logged act.
-4. Honest about being a demo and unofficial.
+4. Honest about being independent and unofficial. The footer says so on every screen.
 5. Works on weak networks and mid-range Android phones.
 6. Plain words in English and Swahili.
 7. Every sensitive action leaves a trace.
 
 ## Core concepts
 
-Registration, Match, Stadium, Organizer scope, Reveal, Broadcast, Incident, Demo mode, Retention clock. Full definitions are in the glossary in product-scope.md.
+Registration, Match, Stadium, Organizer scope, Reveal, Broadcast, Incident, Sample data, Retention clock. Full definitions are in the glossary in product-scope.md.
 
 ## Features (short list)
 
-Fan: register a ticket, demo phone code, my tickets, delete my data, "I'm safe" and "I need help", English and Swahili.
+Fan: register a ticket, phone code step, my tickets, delete my data, "I'm safe" and "I need help", English and Swahili.
 Organizer: dashboard by stadium and country, find a fan by ticket code or phone, hidden phone with reveal, CSV export, broadcast messages, incident log.
-Admin: manage orgs, stadiums, matches and users, audit log, retention countdown, reset demo.
-Shared: demo login, split-screen demo mode, installable offline PWA, theme switch (System, Light, Dark).
+Admin: manage orgs, stadiums, matches and users, audit log, retention countdown, reset data.
+Shared: landing page where each role opens in its own tab (fan, organizer, admin), installable offline PWA, theme menu (Light, Dark, System).
 
 ## v1 scope and out of scope
 
@@ -74,7 +74,7 @@ Out of v1: real SMS or WhatsApp, real login, real database, real ticket checks, 
 | Framework | Next.js (App Router), React, TypeScript strict |
 | Styling | Tailwind with design tokens as CSS variables |
 | Backend in v1 | None. Data layer behind an interface, backed by localStorage |
-| Auth in v1 | Demo login with three accounts. Not real security |
+| Auth in v1 | One-tap role entry with three accounts (fan, organizer, admin). The session is kept per browser tab. Not real security |
 | Cross-tab sync | BroadcastChannel, with `storage` event fallback |
 | Phone verification in v1 | Fake code (any 6 digits) |
 | PWA | Installable, offline app shell and register form |

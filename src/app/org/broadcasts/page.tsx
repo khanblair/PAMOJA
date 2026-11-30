@@ -1,27 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Megaphone } from "lucide-react";
 import { useApp } from "@/components/shell/app-provider";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-
-const TEMPLATES = [
-  {
-    id: "gate",
-    en: "Gate C is closed. Please use Gate D.",
-    sw: "Lango C limefungwa. Tafadhali tumia Lango D.",
-  },
-  {
-    id: "delay",
-    en: "The match start is delayed. Please follow steward instructions.",
-    sw: "Mwanzo wa mechi umechelewa. Tafadhali fuata maelekezo ya wasimamizi.",
-  },
-  {
-    id: "safe",
-    en: "Please stay calm and follow the nearest steward's directions.",
-    sw: "Tafadhali tulia na ufuate maelekezo ya msimamizi aliye karibu.",
-  },
-];
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { PaginatedList } from "@/components/ui/paginated-list";
+import { Select } from "@/components/ui/select";
+import { StatusBadge } from "@/components/ui/status-badge";
+import type { Broadcast } from "@/types";
 
 export default function BroadcastsPage() {
   const app = useApp();
@@ -34,6 +23,7 @@ export default function BroadcastsPage() {
   const [body, setBody] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const selectedStadium = stadiumId || stadiums[0]?.id || "";
   const recipientCount =
     actor?.role === "org"
@@ -44,10 +34,32 @@ export default function BroadcastsPage() {
       : 0;
   const history = actor?.role === "org" ? app.service.listBroadcasts(actor) : [];
 
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
+
+  function statusLabel(status: Broadcast["status"]): string {
+    switch (status) {
+      case "queued":
+        return app.t("statusQueued");
+      case "sent":
+        return app.t("statusSent");
+      case "delivered":
+        return app.t("statusDelivered");
+      case "done_with_failures":
+        return app.t("statusDoneWithFailures");
+    }
+  }
+
   function chooseTemplate(id: string) {
     setTemplateId(id);
-    const item = TEMPLATES.find((entry) => entry.id === id);
-    setBody(item ? item[app.locale] : "");
+    const messages: Record<string, string> = {
+      gate: app.t("templateGate"),
+      delay: app.t("templateDelay"),
+      safe: app.t("templateSafe"),
+    };
+    setBody(messages[id] ?? "");
   }
 
   function send() {
@@ -67,20 +79,22 @@ export default function BroadcastsPage() {
     setConfirmOpen(false);
     setBody("");
     setTemplateId("");
-    setTimeout(() => app.service.advanceBroadcast(actor, result.value.id), 400);
-    setTimeout(() => app.service.advanceBroadcast(actor, result.value.id), 1200);
+    const broadcastId = result.value.id;
+    const advance = () => {
+      const advanced = app.service.advanceBroadcast(actor, broadcastId);
+      if (!advanced.ok) setNotice(app.t("errorGeneric"));
+    };
+    timers.current.push(setTimeout(advance, 400), setTimeout(advance, 1200));
   }
 
   return (
     <div className="container page">
-      <div className="page-head">
-        <div>
-          <h1>{app.t("broadcasts")}</h1>
-          <p>{app.t("sendConfirmText")}</p>
-        </div>
-      </div>
+      <PageHeader title={app.t("broadcasts")} description={app.t("sendConfirmText")} />
       {notice && (
-        <div className="alert success" role="status">
+        <div
+          className={`alert ${notice === app.t("errorGeneric") ? "error" : "success"}`}
+          role={notice === app.t("errorGeneric") ? "alert" : "status"}
+        >
           {notice}
         </div>
       )}
@@ -89,52 +103,43 @@ export default function BroadcastsPage() {
           <h2>{app.t("compose")}</h2>
           <div className="field">
             <label htmlFor="broadcast-stadium">{app.t("stadium")}</label>
-            <select
+            <Select
               id="broadcast-stadium"
               value={selectedStadium}
-              onChange={(event) => {
-                setStadiumId(event.target.value);
+              onChange={(value) => {
+                setStadiumId(value);
                 setMatchId("");
               }}
-            >
-              {stadiums.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-            </select>
+              options={stadiums.map((entry) => ({ value: entry.id, label: entry.name }))}
+            />
           </div>
           <div className="field">
             <label htmlFor="broadcast-match">{app.t("match")}</label>
-            <select
+            <Select
               id="broadcast-match"
               value={matchId}
-              onChange={(event) => setMatchId(event.target.value)}
-            >
-              <option value="">{app.t("allMatches")}</option>
-              {app.data.matches
-                .filter((entry) => entry.stadiumId === selectedStadium)
-                .map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.label}
-                  </option>
-                ))}
-            </select>
+              onChange={setMatchId}
+              options={[
+                { value: "", label: app.t("allMatches") },
+                ...app.data.matches
+                  .filter((entry) => entry.stadiumId === selectedStadium)
+                  .map((entry) => ({ value: entry.id, label: entry.label })),
+              ]}
+            />
           </div>
           <div className="field">
             <label htmlFor="broadcast-template">{app.t("template")}</label>
-            <select
+            <Select
               id="broadcast-template"
               value={templateId}
-              onChange={(event) => chooseTemplate(event.target.value)}
-            >
-              <option value="">{app.t("customMessage")}</option>
-              {TEMPLATES.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry[app.locale]}
-                </option>
-              ))}
-            </select>
+              onChange={chooseTemplate}
+              options={[
+                { value: "", label: app.t("customMessage") },
+                { value: "gate", label: app.t("templateGateLabel") },
+                { value: "delay", label: app.t("templateDelayLabel") },
+                { value: "safe", label: app.t("templateSafeLabel") },
+              ]}
+            />
           </div>
           <div className="field">
             <label htmlFor="broadcast-body">{app.t("message")}</label>
@@ -150,44 +155,50 @@ export default function BroadcastsPage() {
             />
             <small id="broadcast-count">{body.length}/320</small>
           </div>
-          <button
-            className="button primary"
-            type="button"
+          <Button
+            variant="primary"
             disabled={!selectedStadium || !body.trim() || !recipientCount}
             onClick={() => setConfirmOpen(true)}
           >
             {app.t("sendBroadcast")} · {recipientCount} {app.t("fans")}
-          </button>
+          </Button>
         </section>
         <div className="form-stack">
           <section className="panel">
             <h2 className="panel-title">{app.t("preview")}</h2>
             <div className="phone-preview">
-              <span className="eyebrow">PAMOJA</span>
+              <span className="eyebrow">{app.t("appName")}</span>
               <p>{body || app.t("message")}</p>
-              <small>{app.t("demoBanner")}</small>
             </div>
           </section>
           <section className="panel">
             <h2 className="panel-title">{app.t("history")}</h2>
-            {history.length ? (
-              <ul className="history-list">
-                {history.map((entry) => (
-                  <li key={entry.id}>
-                    <span className="status info">
-                      <Megaphone size={16} aria-hidden="true" />
-                      {entry.status}
-                    </span>
-                    <p>{entry.body}</p>
-                    <small>
-                      {entry.recipientCount} {app.t("fans")}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="muted">{app.t("noBroadcasts")}</p>
-            )}
+            <PaginatedList
+              items={history}
+              itemKey={(entry) => entry.id}
+              label={app.t("history")}
+              renderItem={(entry) => (
+                <>
+                  <StatusBadge
+                    icon={Megaphone}
+                    tone={
+                      entry.status === "delivered"
+                        ? "success"
+                        : entry.status === "done_with_failures"
+                          ? "warning"
+                          : "neutral"
+                    }
+                  >
+                    {statusLabel(entry.status)}
+                  </StatusBadge>
+                  <p>{entry.body}</p>
+                  <small>
+                    {entry.recipientCount} {app.t("fans")}
+                  </small>
+                </>
+              )}
+              emptyState={<EmptyState icon={Megaphone} title={app.t("noBroadcasts")} />}
+            />
           </section>
         </div>
       </div>

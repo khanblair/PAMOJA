@@ -33,7 +33,7 @@ Single app. See [project-structure.md](project-structure.md). The reference prot
 ## Dev mode
 
 - `pnpm dev` starts Next.js. Data is stored in your browser's localStorage for `localhost:3000`.
-- Use two tabs, or the `/demo` page, to test cross-tab sync.
+- Use two or three tabs, one per role (open them from the landing page), to test cross-tab sync.
 - Use a private window to test a clean first visit.
 - The service worker is off in dev by default so it does not hide changes. Test it with a production build (see below).
 
@@ -80,7 +80,7 @@ All of these are visible in the browser. There are no secrets in v1.
 - E2E tests start from a fresh browser context and a known seed.
 - To test offline: DevTools, Network tab, choose Offline, reload a page you already visited.
 - To test a weak network: choose Slow 4G in DevTools and use a mid-range mobile profile.
-- To test split-screen: open `/demo`; the same-origin fan and organizer frames use fixed demo roles.
+- To test roles side by side: on `/`, click each role card. Each opens in its own tab with its own session.
 
 ## Production builds
 
@@ -115,7 +115,7 @@ Test the service worker and install prompt here, not in dev. Run Lighthouse in a
 | Problem | Likely cause | Fix |
 | --- | --- | --- |
 | Old screen after a code change on the production build | Service worker cache | DevTools, Application, Service Workers, Unregister, then hard reload |
-| "Something is wrong with your demo data" | Stored data failed schema check | Use "Reset demo data" or clear site data |
+| "The saved data could not be read" | Stored data failed schema check | Use "Reset data" or clear site data |
 | Hydration mismatch warning | Reading `localStorage` during render | Read in an effect or through the store subscription |
 | Split-screen views do not sync | Different browsers, private windows or blocked storage | Use two tabs in the same normal window |
 | Install prompt does not appear | Not on HTTPS, already installed, or browser does not support it | Use the production URL. On iOS, use Share, then Add to Home Screen |

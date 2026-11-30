@@ -18,11 +18,13 @@ describe("browser preferences and session", () => {
     expect(textFor("sw", "register")).toBe(sw.register);
   });
 
-  it("signs in and out using an active demo user", () => {
+  it("signs in and out per browser tab with an active user", () => {
     const data = createSeed();
     expect(signIn(data, "missing")).toEqual({ ok: false, error: "user_not_found" });
-    expect(signIn(data, "org-ke").ok).toBe(true);
-    expect(readSession(data)?.orgId).toBe("org-ke");
+    expect(signIn(data, "organizer").ok).toBe(true);
+    expect(readSession(data)?.orgId).toBe("org-main");
+    expect(sessionStorage.getItem("pamoja:session")).toBe("organizer");
+    expect(localStorage.getItem("pamoja:session")).toBeNull();
     signOut();
     expect(readSession(data)).toBeNull();
   });

@@ -1,10 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { createSeed } from "@/data/seed";
+import type { AppData } from "@/types";
 import { MemoryStore } from "@/lib/store/memory-store";
 import { createAppService } from "./service";
 
+/** Adds two regional organizers on top of the single seeded one, to test stadium scoping. */
+function withRegionalOrganizers(seed: AppData): AppData {
+  return {
+    ...seed,
+    users: [
+      ...seed.users,
+      { id: "org-ke", name: "Kenya organizer", role: "org", orgId: "org-ke", active: true },
+      { id: "org-ug", name: "Uganda organizer", role: "org", orgId: "org-ug", active: true },
+    ],
+    organizations: [
+      ...seed.organizations,
+      { id: "org-ke", name: "Kenya stadium operations", countryCode: "KE" },
+      { id: "org-ug", name: "Uganda stadium operations", countryCode: "UG" },
+    ],
+    orgScopes: [
+      ...seed.orgScopes,
+      { orgId: "org-ke", stadiumIds: ["kasarani", "nyayo"] },
+      { orgId: "org-ug", stadiumIds: ["nambole", "hoima"] },
+    ],
+  };
+}
+
 function fixture() {
-  const seed = createSeed();
+  const seed = withRegionalOrganizers(createSeed());
   const store = new MemoryStore(seed);
   let next = 0;
   const service = createAppService(
@@ -19,11 +42,11 @@ function fixture() {
 }
 
 describe("fan domain", () => {
-  it("registers once, verifies a demo code and frees a deleted ticket", () => {
+  it("registers once, verifies a phone code and frees a deleted ticket", () => {
     const { service } = fixture();
     const input = {
       ownerKey: "new-device",
-      ticketCode: " demo 123 ",
+      ticketCode: " pmj 123 ",
       matchId: "m01",
       country: "UG",
       dialCode: "256",
@@ -35,12 +58,12 @@ describe("fan domain", () => {
     expect(pending.ok).toBe(true);
     expect(service.register(input)).toEqual({ ok: false, error: "ticket_already_registered" });
     if (!pending.ok) return;
-    expect(service.verifyDemoCode(pending.value.id, "123", input.ownerKey)).toEqual({
+    expect(service.verifyPhoneCode(pending.value.id, "123", input.ownerKey)).toEqual({
       ok: false,
       error: "invalid_code",
     });
-    expect(service.verifyDemoCode(pending.value.id, "123456", input.ownerKey).ok).toBe(true);
-    expect(service.listMine(input.ownerKey)[0].ticketCode).toBe("DEMO123");
+    expect(service.verifyPhoneCode(pending.value.id, "123456", input.ownerKey).ok).toBe(true);
+    expect(service.listMine(input.ownerKey)[0].ticketCode).toBe("PMJ123");
     expect(service.deleteRegistration(pending.value.id, input.ownerKey).ok).toBe(true);
     expect(service.register(input).ok).toBe(true);
   });
@@ -81,7 +104,7 @@ describe("organizer domain", () => {
     const { service, organizer } = fixture();
     const sent = service.sendBroadcast(organizer, {
       audience: { stadiumId: "kasarani" },
-      body: "Demo gate update",
+      body: "Gate update",
       language: "en",
     });
     expect(sent.ok).toBe(true);
@@ -103,7 +126,7 @@ describe("organizer domain", () => {
 });
 
 describe("admin domain", () => {
-  it("lets only an admin reset and purge fake registrations", () => {
+  it("lets only an admin reset and purge registrations", () => {
     const { service, store, organizer, admin } = fixture();
     expect(service.purge(organizer)).toEqual({ ok: false, error: "forbidden" });
     expect(service.purge(admin)).toEqual({ ok: true, value: 61 });
@@ -149,7 +172,7 @@ describe("reviewed authorization and edge cases", () => {
     const pending = service.register(input);
     expect(pending.ok).toBe(true);
     if (!pending.ok) return;
-    expect(service.verifyDemoCode(pending.value.id, "123456", "other")).toEqual({
+    expect(service.verifyPhoneCode(pending.value.id, "123456", "other")).toEqual({
       ok: false,
       error: "registration_not_found",
     });
@@ -159,7 +182,7 @@ describe("reviewed authorization and edge cases", () => {
         row.id === pending.value.id ? { ...row, createdAt: "2026-11-30T11:40:00.000Z" } : row,
       ),
     }));
-    expect(service.verifyDemoCode(pending.value.id, "123456", input.ownerKey)).toEqual({
+    expect(service.verifyPhoneCode(pending.value.id, "123456", input.ownerKey)).toEqual({
       ok: false,
       error: "code_expired",
     });
@@ -194,11 +217,11 @@ describe("reviewed authorization and edge cases", () => {
     const { service, organizer } = fixture();
     const fan = { userId: "fan", role: "fan" as const };
     const forged = { ...organizer, orgId: "org-ug" };
-    expect(service.search(fan, "DEMO")).toEqual({ ok: false, error: "forbidden" });
+    expect(service.search(fan, "PMJ")).toEqual({ ok: false, error: "forbidden" });
     expect(service.search(organizer, "D")).toEqual({ ok: false, error: "invalid_query" });
     expect(service.search(organizer, "12")).toEqual({ ok: false, error: "invalid_query" });
     expect(service.search(organizer, "001").ok).toBe(true);
-    expect(service.search(organizer, "DEMO-00001").ok).toBe(true);
+    expect(service.search(organizer, "PMJ-00001").ok).toBe(true);
     expect(service.listVisible(forged)).toHaveLength(0);
     expect(service.revealPhone(organizer, "reg_002")).toEqual({ ok: false, error: "forbidden" });
     expect(service.revealPhone(fan, "reg_001")).toEqual({ ok: false, error: "forbidden" });
@@ -208,9 +231,9 @@ describe("reviewed authorization and edge cases", () => {
     const { service, organizer } = fixture();
     const fan = { userId: "fan", role: "fan" as const };
     expect(service.exportCsv(fan)).toEqual({ ok: false, error: "forbidden" });
-    const csv = service.exportCsv(organizer, { query: "DEMO-00001" });
-    expect(csv.ok && csv.value).toContain("DEMO-00001");
-    expect(csv.ok && csv.value).not.toContain("DEMO-00002");
+    const csv = service.exportCsv(organizer, { query: "PMJ-00001" });
+    expect(csv.ok && csv.value).toContain("PMJ-00001");
+    expect(csv.ok && csv.value).not.toContain("PMJ-00002");
     expect(service.exportCsv(organizer, {}, { includeFullPhone: true })).toEqual({
       ok: false,
       error: "reason_required",
@@ -325,7 +348,10 @@ describe("reviewed authorization and edge cases", () => {
         .getSnapshot()
         .audit.some((entry) => entry.action === "admin.delete" && entry.targetId === "org-new"),
     ).toBe(true);
-    expect(service.listAudit(organizer).every((entry) => entry.actorId === "org-ke")).toBe(true);
+    service.search(organizer, "PMJ-00001");
+    const own = service.listAudit(organizer);
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.every((entry) => entry.actorId === "org-ke")).toBe(true);
     expect(service.listAudit({ userId: "fan", role: "fan" })).toEqual([]);
   });
 
@@ -338,7 +364,7 @@ describe("reviewed authorization and edge cases", () => {
     expect(store.getSnapshot().audit).toHaveLength(before + 2);
   });
 
-  it("records active demo sign-in and rejects a missing actor", () => {
+  it("records an active sign-in and rejects a missing actor", () => {
     const { service, store, organizer } = fixture();
     expect(service.recordAuth(organizer, "login").ok).toBe(true);
     expect(store.getSnapshot().audit.at(-1)?.action).toBe("auth.login");

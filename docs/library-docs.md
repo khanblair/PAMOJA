@@ -29,7 +29,7 @@ Approve by moving the row to the approved table with a version. An AI agent neve
 | Icons | `lucide-react` | 1.73.0 | Icons | Tree-shakable, consistent |
 | PWA | See LD-02 | decide at P0-04 | Service worker and caching | Offline support |
 | Fonts | `next/font` (part of `next`) | with `next` | Archivo, Inter, JetBrains Mono, self-hosted | No extra package |
-| Test | `vitest`, `@vitest/coverage-v8`, `jsdom` | 5.1.0, 5.1.0, 29.1.1 | Unit and component tests | Fast, simple |
+| Test | `vitest`, `@vitest/coverage-v8`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom` | 5.1.0, 5.1.0, 29.1.1, 16.3.3, 7.0.1 | Unit and component tests | Fast, simple |
 | E2E | `@playwright/test`, `@axe-core/playwright` | 1.65.1, 4.14.0 | Browser tests and accessibility | Real browser checks |
 | Lint | `eslint`, `eslint-plugin-sonarjs`, `prettier` | 10.15.0, 4.2.2, 3.10.1 | Style and smells | See code-standards.md |
 | Dead code | `knip` | 6.45.1 | Unused files and exports | Smell gate |

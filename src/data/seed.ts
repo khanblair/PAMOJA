@@ -77,7 +77,7 @@ function seedRegistrations(): Registration[] {
     ).toISOString();
     return {
       id: `reg_${String(number).padStart(3, "0")}`,
-      ticketCode: `DEMO-${String(number).padStart(5, "0")}`,
+      ticketCode: `PMJ-${String(number).padStart(5, "0")}`,
       matchId: match.id,
       stadiumId: match.stadiumId,
       country,
@@ -85,7 +85,7 @@ function seedRegistrations(): Registration[] {
       phone: `+${dialCode}700000${String(number).padStart(3, "0")}`,
       phoneVerifiedAt: createdAt,
       consentAt: createdAt,
-      consentVersion: "demo-1",
+      consentVersion: "v1",
       locale: index % 3 === 0 ? "sw" : "en",
       status: "active",
       ownerKey: index < 2 ? "fan" : `seed-device-${number}`,
@@ -95,14 +95,14 @@ function seedRegistrations(): Registration[] {
   });
   registrations.push({
     id: "reg_other",
-    ticketCode: "DEMO-OTHER",
-    otherMatch: { venue: "Demo venue", date: "2027-06-30" },
+    ticketCode: "PMJ-OTHER",
+    otherMatch: { venue: "Jinja Fan Zone", date: "2027-06-30" },
     country: "UG",
     dialCode: "256",
     phone: "+256700000999",
     phoneVerifiedAt: "2026-11-30T10:00:00.000Z",
     consentAt: "2026-11-30T10:00:00.000Z",
-    consentVersion: "demo-1",
+    consentVersion: "v1",
     locale: "en",
     status: "active",
     ownerKey: "seed-device-other",
@@ -114,81 +114,71 @@ function seedRegistrations(): Registration[] {
 
 export function createSeed(): AppData {
   const registrations = seedRegistrations();
-  const demoRecipients = registrations.filter(
+  const gateRecipients = registrations.filter(
     (row) => row.stadiumId === "nambole" && row.matchId === "m02",
   );
   return {
     users: [
-      { id: "fan", name: "Fan demo", role: "fan", active: true },
-      { id: "org-ke", name: "Kenya organizer", role: "org", orgId: "org-ke", active: true },
-      { id: "org-tz", name: "Tanzania organizer", role: "org", orgId: "org-tz", active: true },
-      { id: "org-ug", name: "Uganda organizer", role: "org", orgId: "org-ug", active: true },
+      { id: "fan", name: "Fan", role: "fan", active: true },
+      { id: "organizer", name: "Match organizer", role: "org", orgId: "org-main", active: true },
       { id: "admin", name: "Tournament admin", role: "admin", active: true },
     ],
-    organizations: [
-      { id: "org-ke", name: "Kenya stadium operations", countryCode: "KE" },
-      { id: "org-tz", name: "Tanzania stadium operations", countryCode: "TZ" },
-      { id: "org-ug", name: "Uganda stadium operations", countryCode: "UG" },
-    ],
-    orgScopes: [
-      { orgId: "org-ke", stadiumIds: ["kasarani", "nyayo"] },
-      { orgId: "org-tz", stadiumIds: ["mkapa", "amaan"] },
-      { orgId: "org-ug", stadiumIds: ["nambole", "hoima"] },
-    ],
+    organizations: [{ id: "org-main", name: "Tournament stadium operations", countryCode: "UG" }],
+    orgScopes: [{ orgId: "org-main", stadiumIds: stadiums.map((entry) => entry.id) }],
     stadiums,
     matches,
     registrations,
     broadcasts: [
       {
-        id: "broadcast_demo",
-        orgId: "org-ug",
-        authorId: "org-ug",
+        id: "broadcast_gate",
+        orgId: "org-main",
+        authorId: "organizer",
         audience: { stadiumId: "nambole", matchId: "m02" },
         templateId: "gate",
         body: "Gate C is closed. Please use Gate D.",
         language: "en",
         createdAt: "2026-11-30T10:15:00.000Z",
         status: "delivered",
-        recipientCount: demoRecipients.length,
+        recipientCount: gateRecipients.length,
       },
     ],
-    deliveries: demoRecipients.map((row) => ({
-      broadcastId: "broadcast_demo",
+    deliveries: gateRecipients.map((row) => ({
+      broadcastId: "broadcast_gate",
       registrationId: row.id,
       state: "delivered" as const,
       at: "2026-11-30T10:15:02.000Z",
     })),
     incidents: [
       {
-        id: "incident_demo",
+        id: "incident_first_aid",
         stadiumId: "nambole",
         matchId: "m02",
         kind: "medical",
-        note: "Demo first-aid response near the north stand.",
+        note: "First-aid response near the north stand.",
         status: "open",
         createdAt: "2026-11-30T10:20:00.000Z",
-        createdBy: "org-ug",
+        createdBy: "organizer",
       },
     ],
     audit: [
       {
-        id: "audit_demo_1",
+        id: "audit_seed_1",
         at: "2026-11-30T10:15:00.000Z",
-        actorId: "org-ug",
+        actorId: "organizer",
         actorRole: "org",
         action: "broadcast.send",
         targetType: "broadcast",
-        targetId: "broadcast_demo",
-        meta: { count: demoRecipients.length },
+        targetId: "broadcast_gate",
+        meta: { count: gateRecipients.length },
       },
       {
-        id: "audit_demo_2",
+        id: "audit_seed_2",
         at: "2026-11-30T10:20:00.000Z",
-        actorId: "org-ug",
+        actorId: "organizer",
         actorRole: "org",
         action: "incident.create",
         targetType: "incident",
-        targetId: "incident_demo",
+        targetId: "incident_first_aid",
         meta: {},
       },
     ],

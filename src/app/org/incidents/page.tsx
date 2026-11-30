@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import { useApp } from "@/components/shell/app-provider";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { PaginatedList } from "@/components/ui/paginated-list";
+import { Select } from "@/components/ui/select";
+import { StatusBadge } from "@/components/ui/status-badge";
 import type { Incident } from "@/types";
 
 export default function IncidentsPage() {
@@ -12,12 +19,10 @@ export default function IncidentsPage() {
       ? app.service
           .listIncidents(actor)
           .slice()
-          .sort((a, b) =>
-            a.status === "open"
-              ? -1
-              : b.status === "open"
-                ? 1
-                : b.createdAt.localeCompare(a.createdAt),
+          .sort(
+            (a, b) =>
+              Number(b.status === "open") - Number(a.status === "open") ||
+              b.createdAt.localeCompare(a.createdAt),
           )
       : [];
   const scope = app.data.orgScopes.find((entry) => entry.orgId === actor?.orgId);
@@ -26,6 +31,13 @@ export default function IncidentsPage() {
   const [kind, setKind] = useState<Incident["kind"]>("other");
   const [note, setNote] = useState("");
   const [notice, setNotice] = useState("");
+  const kindLabels: Record<Incident["kind"], string> = {
+    help_request: app.t("kindHelpRequest"),
+    lost_child: app.t("lostChild"),
+    medical: app.t("medical"),
+    fixture_change: app.t("kindFixtureChange"),
+    other: app.t("other"),
+  };
 
   function createIncident() {
     if (!actor || actor.role !== "org") return;
@@ -46,55 +58,60 @@ export default function IncidentsPage() {
 
   return (
     <div className="container page">
-      <div className="page-head">
-        <div>
-          <h1>{app.t("incidents")}</h1>
-          <p>{app.t("orgRoleText")}</p>
-        </div>
-      </div>
+      <PageHeader title={app.t("incidents")} description={app.t("orgRoleText")} />
       {notice && (
-        <div className="alert info" role="status">
+        <div
+          className={`alert ${notice === app.t("errorGeneric") ? "error" : "info"}`}
+          role={notice === app.t("errorGeneric") ? "alert" : "status"}
+        >
           {notice}
         </div>
       )}
       <div className="two-col incident-layout">
         <section className="panel">
           <h2 className="panel-title">{app.t("incidents")}</h2>
-          {incidents.length ? (
-            <ul className="incident-list">
-              {incidents.map((entry) => (
-                <li key={entry.id}>
-                  <div className="toolbar">
-                    <strong>{entry.kind.replaceAll("_", " ")}</strong>
-                    <span className={`status ${entry.status === "open" ? "danger" : "safe"}`}>
-                      {app.t(entry.status)}
-                    </span>
-                  </div>
-                  <p>{entry.note}</p>
-                  <small>
-                    {app.data.stadiums.find((item) => item.id === entry.stadiumId)?.name ??
-                      app.t("unassigned")}
-                  </small>
-                  <div className="field">
-                    <label htmlFor={`incident-${entry.id}`}>{app.t("status")}</label>
-                    <select
-                      id={`incident-${entry.id}`}
-                      value={entry.status}
-                      onChange={(event) =>
-                        updateIncident(entry.id, event.target.value as Incident["status"])
-                      }
-                    >
-                      <option value="open">{app.t("open")}</option>
-                      <option value="acknowledged">{app.t("acknowledged")}</option>
-                      <option value="closed">{app.t("closed")}</option>
-                    </select>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">{app.t("noIncidents")}</p>
-          )}
+          <PaginatedList
+            items={incidents}
+            itemKey={(entry) => entry.id}
+            label={app.t("incidents")}
+            renderItem={(entry) => (
+              <>
+                <div className="toolbar">
+                  <strong>{kindLabels[entry.kind]}</strong>
+                  <StatusBadge
+                    tone={
+                      entry.status === "open"
+                        ? "danger"
+                        : entry.status === "acknowledged"
+                          ? "info"
+                          : "success"
+                    }
+                  >
+                    {app.t(entry.status)}
+                  </StatusBadge>
+                </div>
+                <p>{entry.note}</p>
+                <small>
+                  {app.data.stadiums.find((item) => item.id === entry.stadiumId)?.name ??
+                    app.t("unassigned")}
+                </small>
+                <div className="field">
+                  <label htmlFor={`incident-${entry.id}`}>{app.t("status")}</label>
+                  <Select
+                    id={`incident-${entry.id}`}
+                    value={entry.status}
+                    onChange={(value) => updateIncident(entry.id, value as Incident["status"])}
+                    options={[
+                      { value: "open", label: app.t("open") },
+                      { value: "acknowledged", label: app.t("acknowledged") },
+                      { value: "closed", label: app.t("closed") },
+                    ]}
+                  />
+                </div>
+              </>
+            )}
+            emptyState={<EmptyState icon={TriangleAlert} title={app.t("noIncidents")} />}
+          />
         </section>
         <section className="panel form-stack">
           <h2>
@@ -102,30 +119,27 @@ export default function IncidentsPage() {
           </h2>
           <div className="field">
             <label htmlFor="incident-stadium">{app.t("stadium")}</label>
-            <select
+            <Select
               id="incident-stadium"
               value={stadiumId || stadiums[0]?.id || ""}
-              onChange={(event) => setStadiumId(event.target.value)}
-            >
-              {stadiums.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-            </select>
+              onChange={setStadiumId}
+              options={stadiums.map((entry) => ({ value: entry.id, label: entry.name }))}
+            />
           </div>
           <div className="field">
-            <label htmlFor="incident-kind">{app.t("other")}</label>
-            <select
+            <label htmlFor="incident-kind">{app.t("kind")}</label>
+            <Select
               id="incident-kind"
               value={kind}
-              onChange={(event) => setKind(event.target.value as Incident["kind"])}
-            >
-              <option value="other">{app.t("other")}</option>
-              <option value="medical">{app.t("medical")}</option>
-              <option value="lost_child">{app.t("lostChild")}</option>
-              <option value="fixture_change">{app.t("match")}</option>
-            </select>
+              onChange={(value) => setKind(value as Incident["kind"])}
+              options={[
+                { value: "other", label: kindLabels.other },
+                { value: "help_request", label: kindLabels.help_request },
+                { value: "medical", label: kindLabels.medical },
+                { value: "lost_child", label: kindLabels.lost_child },
+                { value: "fixture_change", label: kindLabels.fixture_change },
+              ]}
+            />
           </div>
           <div className="field">
             <label htmlFor="incident-note">{app.t("note")}</label>
@@ -136,14 +150,9 @@ export default function IncidentsPage() {
               onChange={(event) => setNote(event.target.value)}
             />
           </div>
-          <button
-            className="button primary"
-            type="button"
-            disabled={!note.trim()}
-            onClick={createIncident}
-          >
+          <Button variant="primary" disabled={!note.trim()} onClick={createIncident}>
             {app.t("add")}
-          </button>
+          </Button>
         </section>
       </div>
     </div>

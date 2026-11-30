@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { useApp } from "@/components/shell/app-provider";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function AdminMorePage() {
   const { t } = useApp();
   const links = ["organizations", "stadiums", "matches", "users", "audit", "retention"] as const;
   return (
     <div className="container page">
-      <div className="page-head">
-        <h1>{t("more")}</h1>
-      </div>
+      <PageHeader title={t("more")} />
       <div className="form-stack">
         {links.map((key) => (
           <Link className="panel nav-link" key={key} href={`/admin/${key}/`}>

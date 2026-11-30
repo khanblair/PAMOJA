@@ -67,7 +67,7 @@ function createRegisterService(ctx: ServiceContext) {
         dialCode: values.dialCode,
         phone: values.phone,
         consentAt: now,
-        consentVersion: "demo-1",
+        consentVersion: "v1",
         locale: values.locale,
         status: "pending_code",
         ownerKey: values.ownerKey,
@@ -82,7 +82,7 @@ function createRegisterService(ctx: ServiceContext) {
 
 function createOwnershipService(ctx: ServiceContext) {
   return {
-    verifyDemoCode(id: string, code: string, ownerKey: string): Result<Registration> {
+    verifyPhoneCode(id: string, code: string, ownerKey: string): Result<Registration> {
       if (!/^\d{6}$/.test(code)) return fail("invalid_code");
       const data = ctx.store.getSnapshot();
       const current = data.registrations.find(

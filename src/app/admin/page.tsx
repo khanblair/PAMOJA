@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/components/shell/app-provider";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 
 const LINKS = [
   ["organizations", "/admin/organizations/"],
@@ -18,25 +20,27 @@ export default function AdminPage() {
   const app = useApp();
   const [resetOpen, setResetOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [failed, setFailed] = useState(false);
   function reset() {
     if (app.session?.role !== "admin") return;
     const result = app.service.reset(app.session);
-    setNotice(result.ok ? app.t("resetDemo") : app.t("errorGeneric"));
+    setFailed(!result.ok);
+    setNotice(result.ok ? app.t("resetData") : app.t("errorGeneric"));
     setResetOpen(false);
   }
   return (
     <div className="container page">
-      <div className="page-head">
-        <div>
-          <h1>{app.t("admin")}</h1>
-          <p>{app.t("adminRoleText")}</p>
-        </div>
-        <button className="button danger" onClick={() => setResetOpen(true)}>
-          {app.t("resetDemo")}
-        </button>
-      </div>
+      <PageHeader
+        title={app.t("admin")}
+        description={app.t("adminRoleText")}
+        actions={
+          <Button variant="danger" onClick={() => setResetOpen(true)}>
+            {app.t("resetData")}
+          </Button>
+        }
+      />
       {notice && (
-        <div className="alert success" role="status">
+        <div className={`alert ${failed ? "error" : "success"}`} role="status">
           {notice}
         </div>
       )}
@@ -60,7 +64,7 @@ export default function AdminPage() {
       </div>
       <div className="three-col admin-links">
         {LINKS.map(([key, href]) => (
-          <Link href={href} className="panel role-card" key={href}>
+          <Link href={href} className="panel link-card" key={href}>
             <h2>{app.t(key)}</h2>
             <span className="muted">{app.t("edit")}</span>
           </Link>
@@ -68,9 +72,9 @@ export default function AdminPage() {
       </div>
       <ConfirmDialog
         open={resetOpen}
-        title={app.t("resetDemo")}
+        title={app.t("resetData")}
         description={app.t("resetConfirmText")}
-        confirmLabel={app.t("resetDemo")}
+        confirmLabel={app.t("resetData")}
         onClose={() => setResetOpen(false)}
         onConfirm={reset}
         danger

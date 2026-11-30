@@ -8,3 +8,10 @@ const translations: Record<Locale, typeof en> = { en, sw };
 export function textFor(locale: Locale, key: TextKey): string {
   return translations[locale][key];
 }
+
+export function fill(text: string, values: Record<string, string | number>): string {
+  return Object.entries(values).reduce(
+    (result, [name, value]) => result.replaceAll(`{${name}}`, String(value)),
+    text,
+  );
+}
