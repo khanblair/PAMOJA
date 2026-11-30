@@ -2,7 +2,15 @@
 
 import { useApp } from "@/components/shell/app-provider";
 
-export function BarChart({ title, counts }: { title: string; counts: Record<string, number> }) {
+export function BarChart({
+  title,
+  counts,
+  emptyText,
+}: {
+  title: string;
+  counts: Record<string, number>;
+  emptyText?: string;
+}) {
   const { t } = useApp();
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
   const top = sorted.slice(0, 10);
@@ -29,7 +37,7 @@ export function BarChart({ title, counts }: { title: string; counts: Record<stri
           ))}
         </div>
       ) : (
-        <p className="muted">{t("noResults")}</p>
+        <p className="muted">{emptyText ?? t("noResults")}</p>
       )}
     </section>
   );
