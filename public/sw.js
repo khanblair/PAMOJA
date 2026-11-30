@@ -1,4 +1,4 @@
-/* The demo keeps only same-origin GET responses on this device. */
+/* Keeps only same-origin GET responses on this device. */
 const CACHE_NAME = "pamoja-shell-v1";
 let isUpdate = false;
 const SHELL_PATHS = ["/", "/register/", "/tickets/", "/offline/"];

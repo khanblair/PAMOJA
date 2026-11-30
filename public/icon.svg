@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>PAMOJA</title>
+  <style>
+    .ticket { fill: #0b6b4f; }
+    .letter { fill: #ffffff; }
+    .tear { stroke: #f4c430; }
+    @media (prefers-color-scheme: dark) {
+      .ticket { fill: #3dbe8c; }
+      .letter { fill: #04120c; }
+      .tear { stroke: #f2c744; }
+    }
+  </style>
+  <path class="ticket" d="M14 8H50a10 10 0 0 1 10 10V26a6 6 0 0 0 0 12V46a10 10 0 0 1-10 10H14A10 10 0 0 1 4 46V38a6 6 0 0 0 0-12V18A10 10 0 0 1 14 8Z"/>
+  <path class="letter" fill-rule="evenodd" d="M16 18h12a10 10 0 0 1 0 20h-6v8h-6ZM22 24v8h6a4 4 0 0 0 0-8Z"/>
+  <path class="tear" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="3.5 4" d="M46 14V25M46 39V50"/>
+</svg>
