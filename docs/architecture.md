@@ -46,7 +46,7 @@ No application API, database or background jobs in v1. `pnpm start` serves the p
 | UI components | `src/components` | Visual pieces. No business rules |
 | Features | `src/features` | Registration, organizer, admin and session services, context and tests |
 | Data store | `src/lib/store` | `DataStore` interface, `LocalStore`, `MemoryStore` (tests) |
-| Session | `src/lib/session` | Role entry, current role. Kept in `sessionStorage`, so each tab has its own |
+| Session | `src/lib/session` | Role entry, current role. Kept in `sessionStorage`, so each tab has its own. A role entry link (`/org/?as=organizer`) signs in the tab it opens in, once, and the provider then removes the parameter |
 | Event bus | `src/lib/bus` | Cross-tab messages |
 | i18n | `src/lib/i18n` | Dictionaries, language choice |
 | Theme | `src/lib/theme` | System, Light, Dark choice and the before-paint script |
@@ -179,7 +179,7 @@ Shared types live in `src/types`. Registration and organizer inputs are validate
 | `public/sw.js` | Service worker source |
 | `src/i18n/en.json`, `src/i18n/sw.json` | UI text |
 
-Browser storage keys (all prefixed `pamoja:`): `data`, `session`, `deviceId`, `locale`, `theme`. If stored data fails schema validation, the app offers "Reset data". The `session` key lives in `sessionStorage` (per tab); the others are in `localStorage`.
+Browser storage keys (all prefixed `pamoja:`): `data`, `session`, `deviceId`, `locale`, `theme`. If stored data fails schema validation, the app offers "Reset data". The `session` key lives in `sessionStorage` (per tab); the others are in `localStorage`. Saved data carries `meta.seedVersion`. When it differs from the app's seed version, the store starts again from the seed, so changes to users or sample data never leave a browser with data the app cannot use.
 
 ## 10. Performance budgets
 

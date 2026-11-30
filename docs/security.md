@@ -42,7 +42,7 @@ In v1, boundaries 1 and 2 are only simulated.
 
 ## 2. Authentication and device pairing
 
-- v1: one-tap entry with three fixed accounts (fan, organizer, admin). No passwords, no real identity. The session is kept per browser tab in `sessionStorage`. The footer says the project is independent.
+- v1: one-tap entry with three fixed accounts (fan, organizer, admin). No passwords, no real identity. The session is kept per browser tab in `sessionStorage`. A role entry link such as `/admin/?as=admin` signs that tab in, exactly like the landing page card, so the address alone grants a role. That is acceptable only because v1 has no real access control. The footer says the project is independent.
 - v1: no device pairing. Fans are accountless and tied to a random device id.
 - v2 plan: Auth.js sessions on the server. Fans sign in with a phone code. Organizers and admins sign in with email plus a second factor. Session cookies are `HttpOnly`, `Secure`, `SameSite=Lax`. Sessions expire after inactivity.
 - Phone code (v2): 6 digits, valid 10 minutes, 5 tries, rate limited per number and per IP.

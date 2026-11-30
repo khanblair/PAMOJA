@@ -145,7 +145,7 @@ Each feature has an ID. Build tasks in [build-plan.md](build-plan.md) point to t
 
 **F-07 Role entry from the landing page**
 - What: the landing page has one card per role: Fan, Organizer, Admin. There is one organizer account that sees all stadiums.
-- How it works: one tap signs in and opens that role in a new tab. The session is kept per tab, so all three roles can run side by side. Sign out, or the Home button in the header, goes back to the landing page. There is no role dropdown. It is not real security (see [security.md](security.md)).
+- How it works: each card is a link that opens that role in a new tab. The link carries `?as=<role>`, which signs that tab in once and is then removed from the address. The session is kept per tab, so all three roles can run side by side. Sign out, or the Home button in the header, goes back to the landing page. There is no role dropdown. It is not real security (see [security.md](security.md)).
 - Why: no typing, and each role can be shown next to the others.
 
 **F-17 Roles side by side in tabs**
